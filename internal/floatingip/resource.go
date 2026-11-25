@@ -2,336 +2,374 @@ package floatingip
 
 import (
 	"context"
-	"log"
+	"strconv"
 
-	"github.com/hashicorp/go-cty/cty"
-	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
-	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-framework-validators/resourcevalidator"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/path"
+	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/hetznercloud/hcloud-go/v2/hcloud"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/util"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/util/hcloudutil"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/util/resourceutil"
 )
 
-// ResourceType is the type name of the Hetzner Cloud FloatingIP resource.
 const ResourceType = "hcloud_floating_ip"
 
-// Resource creates a new Terraform schema for the hcloud_floating_ip resource.
-func Resource() *schema.Resource {
-	return &schema.Resource{
-		CreateContext: resourceFloatingIPCreate,
-		ReadContext:   resourceFloatingIPRead,
-		UpdateContext: resourceFloatingIPUpdate,
-		DeleteContext: resourceFloatingIPDelete,
-		Importer: &schema.ResourceImporter{
-			StateContext: schema.ImportStatePassthroughContext,
+var _ resource.Resource = (*Resource)(nil)
+var _ resource.ResourceWithConfigure = (*Resource)(nil)
+var _ resource.ResourceWithConfigValidators = (*Resource)(nil)
+var _ resource.ResourceWithImportState = (*Resource)(nil)
+
+type Resource struct {
+	client *hcloud.Client
+}
+
+func NewResource() resource.Resource {
+	return &Resource{}
+}
+
+func (r *Resource) Metadata(_ context.Context, _ resource.MetadataRequest, resp *resource.MetadataResponse) {
+	resp.TypeName = ResourceType
+}
+
+func (r *Resource) Configure(_ context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
+	var newDiags diag.Diagnostics
+
+	r.client, newDiags = hcloudutil.ConfigureClient(req.ProviderData)
+	resp.Diagnostics.Append(newDiags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+}
+
+func (r *Resource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
+	resp.Schema.MarkdownDescription = util.MarkdownDescription(`
+Provides a Hetzner Cloud Floating IP resource.
+
+See the [Floating IP API documentation](https://docs.hetzner.cloud/reference/cloud#tag/floating-ips) for more details.
+`)
+
+	resp.Schema.Attributes = map[string]schema.Attribute{
+		"id": schema.Int64Attribute{
+			MarkdownDescription: "ID of the Floating IP.",
+			Computed:            true,
+			PlanModifiers: []planmodifier.Int64{
+				int64planmodifier.UseStateForUnknown(),
+			},
 		},
-		Schema: map[string]*schema.Schema{
-			"type": {
-				Type:     schema.TypeString,
-				Required: true,
-				ForceNew: true,
+		"name": schema.StringAttribute{
+			MarkdownDescription: "Name of the Floating IP.",
+			Optional:            true,
+			Computed:            true,
+		},
+		"description": schema.StringAttribute{
+			MarkdownDescription: "Description of the Floating IP.",
+			Optional:            true,
+			Computed:            true,
+		},
+		"type": schema.StringAttribute{
+			MarkdownDescription: "Type of the Floating IP (`ipv4` or `ipv6`).",
+			Required:            true,
+			PlanModifiers: []planmodifier.String{
+				stringplanmodifier.RequiresReplace(),
 			},
-			"name": {
-				Type:     schema.TypeString,
-				Optional: true,
-				Computed: true,
+		},
+		"home_location": schema.StringAttribute{
+			MarkdownDescription: "Name of the Location for the Floating IP (routing is optimized for that location). Optional if `server_id` attribute is passed. See the [Hetzner Docs](https://docs.hetzner.com/cloud/general/locations/#what-locations-are-there) for more details about locations.",
+			Optional:            true,
+			Computed:            true,
+			PlanModifiers: []planmodifier.String{
+				stringplanmodifier.RequiresReplace(),
+				stringplanmodifier.UseStateForUnknown(),
 			},
-			"description": {
-				Type:     schema.TypeString,
-				Optional: true,
+		},
+		"labels": resourceutil.LabelsSchema(),
+		"delete_protection": schema.BoolAttribute{
+			MarkdownDescription: " Whether delete protection is enabled.",
+			Optional:            true,
+			Computed:            true,
+			Default:             booldefault.StaticBool(false),
+		},
+		"ip_address": schema.StringAttribute{
+			MarkdownDescription: "IP address of the Floating IP.",
+			Computed:            true,
+			PlanModifiers: []planmodifier.String{
+				stringplanmodifier.UseStateForUnknown(),
 			},
-			"home_location": {
-				Type:     schema.TypeString,
-				Optional: true,
-				Computed: true,
-				ForceNew: true,
+		},
+		"ip_network": schema.StringAttribute{
+			MarkdownDescription: "IP network of the Floating IP for IPv6 addresses. Only set if `type` is `ipv6`.",
+			Computed:            true,
+			PlanModifiers: []planmodifier.String{
+				stringplanmodifier.UseStateForUnknown(),
 			},
-			"server_id": {
-				Type:     schema.TypeInt,
-				Optional: true,
-				Computed: true,
-			},
-			"ip_address": {
-				Type:     schema.TypeString,
-				Computed: true,
-			},
-			"ip_network": {
-				Type:     schema.TypeString,
-				Computed: true,
-			},
-			"labels": {
-				Type:     schema.TypeMap,
-				Optional: true,
-				ValidateDiagFunc: func(i any, path cty.Path) diag.Diagnostics { // nolint:revive
-					if ok, err := hcloud.ValidateResourceLabels(i.(map[string]any)); !ok {
-						return diag.FromErr(err)
-					}
-					return nil
-				},
-			},
-			"delete_protection": {
-				Type:     schema.TypeBool,
-				Optional: true,
-				Default:  false,
-			},
+		},
+		"server_id": schema.Int64Attribute{
+			MarkdownDescription: "ID of the Server the Floating IP should be assigned to. Optional if `home_location` attribute is passed.",
+			Optional:            true,
+			Computed:            true,
 		},
 	}
 }
 
-func resourceFloatingIPCreate(ctx context.Context, d *schema.ResourceData, m any) diag.Diagnostics {
-	client := m.(*hcloud.Client)
+func (r *Resource) ConfigValidators(_ context.Context) []resource.ConfigValidator {
+	return []resource.ConfigValidator{
+		resourcevalidator.ExactlyOneOf(
+			path.MatchRoot("home_location"),
+			path.MatchRoot("server_id"),
+		),
+	}
+}
+
+func (r *Resource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+	var data model
+
+	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 
 	opts := hcloud.FloatingIPCreateOpts{
-		Type:        hcloud.FloatingIPType(d.Get("type").(string)),
-		Description: new(d.Get("description").(string)),
-	}
-	if name, ok := d.GetOk("name"); ok {
-		opts.Name = new(name.(string))
-	}
-	if serverID, ok := d.GetOk("server_id"); ok {
-		opts.Server = &hcloud.Server{ID: util.CastInt64(serverID)}
-	}
-	if homeLocation, ok := d.GetOk("home_location"); ok {
-		opts.HomeLocation = &hcloud.Location{Name: homeLocation.(string)}
-	}
-	if labels, ok := d.GetOk("labels"); ok {
-		tmpLabels := make(map[string]string)
-		for k, v := range labels.(map[string]any) {
-			tmpLabels[k] = v.(string)
-		}
-		opts.Labels = tmpLabels
+		Type: hcloud.FloatingIPType(data.Type.ValueString()),
 	}
 
-	res, _, err := client.FloatingIP.Create(ctx, opts)
+	if !data.Name.IsUnknown() && !data.Name.IsNull() {
+		opts.Name = data.Name.ValueStringPointer()
+	}
+	if !data.Description.IsUnknown() && !data.Description.IsNull() {
+		opts.Description = data.Description.ValueStringPointer()
+	}
+	if !data.HomeLocation.IsUnknown() && !data.HomeLocation.IsNull() {
+		opts.HomeLocation = &hcloud.Location{Name: data.HomeLocation.ValueString()}
+	}
+	if !data.ServerID.IsUnknown() && !data.ServerID.IsNull() {
+		opts.Server = &hcloud.Server{ID: data.ServerID.ValueInt64()}
+	}
+
+	resp.Diagnostics.Append(hcloudutil.TerraformLabelsToHCloud(ctx, data.Labels, &opts.Labels)...)
+
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	// Create in API
+	result, _, err := r.client.FloatingIP.Create(ctx, opts)
 	if err != nil {
-		return hcloudutil.ErrorToDiag(err)
+		resp.Diagnostics.Append(hcloudutil.APIErrorDiagnostics(err)...)
+		return
 	}
 
-	d.SetId(util.FormatID(res.FloatingIP.ID))
-	if err = client.Action.WaitFor(ctx, res.Action); err != nil {
-		return hcloudutil.ErrorToDiag(err)
+	// Make sure to save the ID immediately so we can recover if the process stops after
+	// this call. Terraform marks the resource as "tainted", so it can be deleted and no
+	// surprise "duplicate resource" errors happen.
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.Int64Value(result.FloatingIP.ID))...)
+
+	resp.Diagnostics.Append(hcloudutil.SettleActions(ctx, &r.client.Action, result.Action)...)
+	if resp.Diagnostics.HasError() {
+		return
 	}
 
-	deleteProtection := d.Get("delete_protection").(bool)
-	if deleteProtection {
-		if err := setProtection(ctx, client, res.FloatingIP, deleteProtection); err != nil {
-			return hcloudutil.ErrorToDiag(err)
-		}
-	}
-
-	return resourceFloatingIPRead(ctx, d, m)
-}
-
-func resourceFloatingIPRead(ctx context.Context, d *schema.ResourceData, m any) diag.Diagnostics {
-	client := m.(*hcloud.Client)
-
-	id, err := util.ParseID(d.Id())
-	if err != nil {
-		log.Printf("[WARN] invalid Floating IP id (%s), removing from state: %v", d.Id(), err)
-		d.SetId("")
-		return nil
-	}
-
-	floatingIP, _, err := client.FloatingIP.GetByID(ctx, id)
-	if err != nil {
-		return hcloudutil.ErrorToDiag(err)
-	}
-	if floatingIP == nil {
-		log.Printf("[WARN] Floating IP (%s) not found, removing from state", d.Id())
-		d.SetId("")
-		return nil
-	}
-
-	setFloatingIPSchema(d, floatingIP)
-	return nil
-}
-
-func resourceFloatingIPUpdate(ctx context.Context, d *schema.ResourceData, m any) diag.Diagnostics {
-	client := m.(*hcloud.Client)
-
-	id, err := util.ParseID(d.Id())
-	if err != nil {
-		log.Printf("[WARN] invalid Floating IP id (%s), removing from state: %v", d.Id(), err)
-		d.SetId("")
-		return nil
-	}
-	floatingIP := &hcloud.FloatingIP{ID: id}
-
-	d.Partial(true)
-
-	if d.HasChange("description") {
-		description := d.Get("description").(string)
-		_, _, err := client.FloatingIP.Update(ctx, floatingIP, hcloud.FloatingIPUpdateOpts{
-			Description: description,
+	if !data.DeleteProtection.IsUnknown() && !data.DeleteProtection.IsNull() && data.DeleteProtection.ValueBool() {
+		action, _, err := r.client.FloatingIP.ChangeProtection(ctx, result.FloatingIP, hcloud.FloatingIPChangeProtectionOpts{
+			Delete: data.DeleteProtection.ValueBoolPointer(),
 		})
 		if err != nil {
-			if resourceFloatingIPIsNotFound(err, d) {
-				return nil
-			}
-			return hcloudutil.ErrorToDiag(err)
+			resp.Diagnostics.Append(hcloudutil.APIErrorDiagnostics(err)...)
+			return
+		}
+
+		resp.Diagnostics.Append(hcloudutil.SettleActions(ctx, &r.client.Action, action)...)
+		if resp.Diagnostics.HasError() {
+			return
 		}
 	}
 
-	if d.HasChange("name") {
-		name := d.Get("name").(string)
-		_, _, err := client.FloatingIP.Update(ctx, floatingIP, hcloud.FloatingIPUpdateOpts{
-			Name: name,
+	// Fetch fresh data from the API
+	in, _, err := r.client.FloatingIP.GetByID(ctx, result.FloatingIP.ID)
+	if err != nil {
+		resp.Diagnostics.Append(hcloudutil.APIErrorDiagnostics(err)...)
+		return
+	}
+
+	resp.Diagnostics.Append(data.FromAPI(ctx, in)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+}
+
+func (r *Resource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
+	var data model
+
+	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	in, _, err := r.client.FloatingIP.GetByID(ctx, data.ID.ValueInt64())
+	if err != nil {
+		resp.Diagnostics.Append(hcloudutil.APIErrorDiagnostics(err)...)
+		return
+	}
+
+	if in == nil {
+		resp.State.RemoveResource(ctx)
+		return
+	}
+
+	resp.Diagnostics.Append(data.FromAPI(ctx, in)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+}
+
+func (r *Resource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+	var data, plan model
+
+	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
+	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	floatingIP := &hcloud.FloatingIP{ID: data.ID.ValueInt64()}
+
+	// Action: Delete Protection
+	if !plan.DeleteProtection.IsUnknown() && !plan.DeleteProtection.Equal(data.DeleteProtection) {
+		action, _, err := r.client.FloatingIP.ChangeProtection(ctx, floatingIP, hcloud.FloatingIPChangeProtectionOpts{
+			Delete: data.DeleteProtection.ValueBoolPointer(),
 		})
 		if err != nil {
-			if resourceFloatingIPIsNotFound(err, d) {
-				return nil
-			}
-			return hcloudutil.ErrorToDiag(err)
+			resp.Diagnostics.Append(hcloudutil.APIErrorDiagnostics(err)...)
+			return
+		}
+
+		resp.Diagnostics.Append(hcloudutil.SettleActions(ctx, &r.client.Action, action)...)
+		if resp.Diagnostics.HasError() {
+			return
 		}
 	}
 
-	if d.HasChange("server_id") {
-		serverID := util.CastInt64(d.Get("server_id"))
-		if serverID == 0 {
-			action, _, err := client.FloatingIP.Unassign(ctx, floatingIP)
+	// Action: Server ID
+	if !plan.ServerID.IsUnknown() && !plan.ServerID.Equal(data.ServerID) {
+		// TODO: add tests for server_id=0
+		if plan.ServerID.ValueInt64() == 0 {
+			action, _, err := r.client.FloatingIP.Unassign(ctx, floatingIP)
 			if err != nil {
-				if resourceFloatingIPIsNotFound(err, d) {
-					return nil
-				}
-				return hcloudutil.ErrorToDiag(err)
+				resp.Diagnostics.Append(hcloudutil.APIErrorDiagnostics(err)...)
+				return
 			}
-			if err = client.Action.WaitFor(ctx, action); err != nil {
-				return hcloudutil.ErrorToDiag(err)
+
+			resp.Diagnostics.Append(hcloudutil.SettleActions(ctx, &r.client.Action, action)...)
+			if resp.Diagnostics.HasError() {
+				return
 			}
 		} else {
-			action, _, err := client.FloatingIP.Assign(ctx, floatingIP, &hcloud.Server{ID: serverID})
+			action, _, err := r.client.FloatingIP.Assign(ctx, floatingIP, &hcloud.Server{ID: data.ServerID.ValueInt64()})
 			if err != nil {
-				if resourceFloatingIPIsNotFound(err, d) {
-					return nil
-				}
-				return hcloudutil.ErrorToDiag(err)
+				resp.Diagnostics.Append(hcloudutil.APIErrorDiagnostics(err)...)
+				return
 			}
-			if err = client.Action.WaitFor(ctx, action); err != nil {
-				return hcloudutil.ErrorToDiag(err)
+
+			resp.Diagnostics.Append(hcloudutil.SettleActions(ctx, &r.client.Action, action)...)
+			if resp.Diagnostics.HasError() {
+				return
 			}
 		}
 	}
-	if d.HasChange("labels") {
-		labels := d.Get("labels")
-		tmpLabels := make(map[string]string)
-		for k, v := range labels.(map[string]any) {
-			tmpLabels[k] = v.(string)
-		}
-		_, _, err := client.FloatingIP.Update(ctx, floatingIP, hcloud.FloatingIPUpdateOpts{
-			Labels: tmpLabels,
-		})
-		if err != nil {
-			if resourceFloatingIPIsNotFound(err, d) {
-				return nil
-			}
-			return hcloudutil.ErrorToDiag(err)
-		}
+
+	// Update fields on resource
+	opts := hcloud.FloatingIPUpdateOpts{}
+
+	if !plan.Name.IsUnknown() && !plan.Name.Equal(data.Name) {
+		opts.Name = plan.Name.ValueString()
+	}
+	if !plan.Description.IsUnknown() && !plan.Description.Equal(data.Description) {
+		opts.Description = plan.Description.ValueString()
+	}
+	if !plan.Labels.IsUnknown() && !plan.Labels.Equal(data.Labels) {
+		resp.Diagnostics.Append(hcloudutil.TerraformLabelsToHCloud(ctx, plan.Labels, &opts.Labels)...)
 	}
 
-	if d.HasChange("delete_protection") {
-		deletionProtection := d.Get("delete_protection").(bool)
-		if err := setProtection(ctx, client, floatingIP, deletionProtection); err != nil {
-			return hcloudutil.ErrorToDiag(err)
-		}
+	if resp.Diagnostics.HasError() {
+		return
 	}
 
-	d.Partial(false)
+	// Always perform the update call last, even when empty, to populate the state with fresh data returned by
+	// the update.
+	in, _, err := r.client.FloatingIP.Update(ctx, floatingIP, opts)
+	if err != nil {
+		resp.Diagnostics.Append(hcloudutil.APIErrorDiagnostics(err)...)
+		return
+	}
 
-	return resourceFloatingIPRead(ctx, d, m)
+	// Write data to state
+	resp.Diagnostics.Append(data.FromAPI(ctx, in)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-func resourceFloatingIPDelete(ctx context.Context, d *schema.ResourceData, m any) diag.Diagnostics {
-	client := m.(*hcloud.Client)
+func (r *Resource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
+	var data model
 
-	floatingIPID, err := util.ParseID(d.Id())
-	if err != nil {
-		log.Printf("[WARN] invalid Floating IP id (%s), removing from state: %v", d.Id(), err)
-		d.SetId("")
-		return nil
+	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
+	if resp.Diagnostics.HasError() {
+		return
 	}
 
-	floatingIP, _, err := client.FloatingIP.GetByID(ctx, floatingIPID)
-	if err != nil {
-		return hcloudutil.ErrorToDiag(err)
-	}
-	if floatingIP == nil {
-		log.Printf("[WARN] Floating IP ID (%v) not found, removing Floating IP from state", floatingIPID)
-		d.SetId("")
-		return nil
-	}
+	floatingIP := &hcloud.FloatingIP{ID: data.ID.ValueInt64()}
 
-	if floatingIP.Server != nil {
-		action, _, err := client.FloatingIP.Unassign(ctx, floatingIP)
+	// Unassign Floating IP before deletion
+	if data.ServerID.ValueInt64() != 0 {
+		action, _, err := r.client.FloatingIP.Unassign(ctx, floatingIP)
 		if err != nil {
-			if resourceFloatingIPIsNotFound(err, d) {
-				// floating ip has already been deleted
-				return nil
+			if hcloud.IsError(err, hcloud.ErrorCodeNotFound) {
+				// Floating IP was already deleted
+				return
 			}
 
-			return hcloudutil.ErrorToDiag(err)
+			resp.Diagnostics.Append(hcloudutil.APIErrorDiagnostics(err)...)
+			return
 		}
 
-		if err = client.Action.WaitFor(ctx, action); err != nil {
-			return hcloudutil.ErrorToDiag(err)
+		resp.Diagnostics.Append(hcloudutil.SettleActions(ctx, &r.client.Action, action)...)
+		if resp.Diagnostics.HasError() {
+			return
 		}
 	}
 
-	if _, err = client.FloatingIP.Delete(ctx, floatingIP); err != nil {
+	_, err := r.client.FloatingIP.Delete(ctx, floatingIP)
+	if err != nil {
 		if hcloud.IsError(err, hcloud.ErrorCodeNotFound) {
-			// floating ip has already been deleted
-			return nil
+			// Floating IP was already deleted
+			return
 		}
-		return hcloudutil.ErrorToDiag(err)
-	}
 
-	return nil
+		resp.Diagnostics.Append(hcloudutil.APIErrorDiagnostics(err)...)
+		return
+	}
 }
 
-func resourceFloatingIPIsNotFound(err error, d *schema.ResourceData) bool {
-	if hcloud.IsError(err, hcloud.ErrorCodeNotFound) {
-		log.Printf("[WARN] Floating IP (%s) not found, removing from state", d.Id())
-		d.SetId("")
-		return true
-	}
-	return false
-}
-
-func setFloatingIPSchema(d *schema.ResourceData, f *hcloud.FloatingIP) {
-	util.SetSchemaFromAttributes(d, getFloatingIPAttributes(f))
-}
-
-func getFloatingIPAttributes(f *hcloud.FloatingIP) map[string]any {
-	res := map[string]any{
-		"id":                f.ID,
-		"ip_address":        f.IP.String(),
-		"name":              f.Name,
-		"type":              f.Type,
-		"home_location":     f.HomeLocation.Name,
-		"description":       f.Description,
-		"labels":            f.Labels,
-		"delete_protection": f.Protection.Delete,
-	}
-
-	if f.Type == hcloud.FloatingIPTypeIPv6 {
-		res["ip_network"] = f.Network.String()
-	}
-	if f.Server != nil {
-		res["server_id"] = f.Server.ID
-	}
-
-	return res
-}
-
-func setProtection(ctx context.Context, c *hcloud.Client, f *hcloud.FloatingIP, deleteProtection bool) error {
-	action, _, err := c.FloatingIP.ChangeProtection(ctx, f,
-		hcloud.FloatingIPChangeProtectionOpts{
-			Delete: &deleteProtection,
-		},
-	)
+func (r *Resource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
+	id, err := strconv.ParseInt(req.ID, 10, 64)
 	if err != nil {
-		return err
+		resp.Diagnostics.Append(util.InvalidImportID("$FLOATING_IP_ID", req.ID))
+		return
 	}
 
-	return c.Action.WaitFor(ctx, action)
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), id)...)
 }
