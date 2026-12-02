@@ -27,13 +27,15 @@ func TestAccFloatingIPDataSource(t *testing.T) {
 		HomeLocationName: teste2e.TestLocationName,
 		Labels:           map[string]string{"key": "ipv6-" + randutil.GenerateID()},
 	}
-	res1.SetRName("main-ipv6")
+	res1.SetRName("ipv6")
 
-	res2 := testtemplate.DeepCopy(t, res1)
-	res2.Name = "main-ipv4"
-	res2.Type = "ipv4"
-	res2.Labels = map[string]string{"key": "ipv4-" + randutil.GenerateID()}
-	res2.SetRName("main-ipv4")
+	res2 := &floatingip.RData{
+		Name:             "main-ipv4",
+		Type:             "ipv4",
+		HomeLocationName: teste2e.TestLocationName,
+		Labels:           map[string]string{"key": "ipv4-" + randutil.GenerateID()},
+	}
+	res2.SetRName("ipv4")
 
 	byName1 := &floatingip.DData{
 		FloatingIPName: res1.TFID() + ".name",
@@ -184,7 +186,7 @@ func TestAccFloatingIPDataSourceList(t *testing.T) {
 		LabelSelector: fmt.Sprintf("key=%s", res.Labels["key"]),
 		Raw:           fmt.Sprintf("depends_on = [%s]", res.TFID()),
 	}
-	byLabel.SetRName("by_label_ipv6")
+	byLabel.SetRName("by_label")
 
 	all := &floatingip.DDataList{}
 	all.SetRName("all")
