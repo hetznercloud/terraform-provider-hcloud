@@ -3,6 +3,7 @@ package floatingip_test
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -79,6 +80,30 @@ func TestAccFloatingIPDataSource(t *testing.T) {
 	}
 	byLabel2.SetRName("by_label_ipv4")
 
+	configStateChecks1 := func(tfID string) []statecheck.StateCheck {
+		return []statecheck.StateCheck{
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("name"), knownvalue.StringExact(fmt.Sprintf("main-ipv6--%d", tmplMan.RandInt))),
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("type"), knownvalue.StringExact("ipv6")),
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("home_location"), knownvalue.StringExact(teste2e.TestLocationName)),
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("server_id"), knownvalue.Null()),
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("delete_protection"), knownvalue.Bool(false)),
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("ip_address"), knownvalue.StringRegexp(regexp.MustCompile(`::$`))),
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("ip_network"), knownvalue.StringRegexp(regexp.MustCompile(`\/64$`))),
+		}
+	}
+
+	configStateChecks2 := func(tfID string) []statecheck.StateCheck {
+		return []statecheck.StateCheck{
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("name"), knownvalue.StringExact(fmt.Sprintf("main-ipv4--%d", tmplMan.RandInt))),
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("type"), knownvalue.StringExact("ipv4")),
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("home_location"), knownvalue.StringExact(teste2e.TestLocationName)),
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("server_id"), knownvalue.Null()),
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("delete_protection"), knownvalue.Bool(false)),
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("ip_address"), knownvalue.StringRegexp(regexp.MustCompile(`\.\d+$`))),
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("ip_network"), knownvalue.Null()),
+		}
+	}
+
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 teste2e.PreCheck(t),
 		ProtoV6ProviderFactories: testmux.ProtoV6ProviderFactories(),
@@ -103,71 +128,17 @@ func TestAccFloatingIPDataSource(t *testing.T) {
 					"testdata/d/hcloud_floating_ip", byLabel1,
 					"testdata/d/hcloud_floating_ip", byLabel2,
 				),
-				ConfigStateChecks: []statecheck.StateCheck{
-					statecheck.ExpectKnownValue(byID1.TFID(), tfjsonpath.New("name"), knownvalue.StringExact(fmt.Sprintf("main-ipv6--%d", tmplMan.RandInt))),
-					statecheck.ExpectKnownValue(byID1.TFID(), tfjsonpath.New("type"), knownvalue.StringExact("ipv6")),
-					statecheck.ExpectKnownValue(byID1.TFID(), tfjsonpath.New("home_location"), knownvalue.StringExact(teste2e.TestLocationName)),
-					statecheck.ExpectKnownValue(byID1.TFID(), tfjsonpath.New("server_id"), knownvalue.Null()),
-					statecheck.ExpectKnownValue(byID1.TFID(), tfjsonpath.New("delete_protection"), knownvalue.Bool(false)),
-					statecheck.ExpectKnownValue(byID1.TFID(), tfjsonpath.New("ip_address"), knownvalue.StringRegexp(regexp.MustCompile(`::$`))),
-					statecheck.ExpectKnownValue(byID1.TFID(), tfjsonpath.New("ip_network"), knownvalue.StringRegexp(regexp.MustCompile(`\/64$`))),
+				ConfigStateChecks: slices.Concat(
+					configStateChecks1(byID1.TFID()),
+					configStateChecks1(byName1.TFID()),
+					configStateChecks1(byIPAddr1.TFID()),
+					configStateChecks1(byLabel1.TFID()),
 
-					statecheck.ExpectKnownValue(byID2.TFID(), tfjsonpath.New("name"), knownvalue.StringExact(fmt.Sprintf("main-ipv4--%d", tmplMan.RandInt))),
-					statecheck.ExpectKnownValue(byID2.TFID(), tfjsonpath.New("type"), knownvalue.StringExact("ipv4")),
-					statecheck.ExpectKnownValue(byID2.TFID(), tfjsonpath.New("home_location"), knownvalue.StringExact(teste2e.TestLocationName)),
-					statecheck.ExpectKnownValue(byID2.TFID(), tfjsonpath.New("server_id"), knownvalue.Null()),
-					statecheck.ExpectKnownValue(byID2.TFID(), tfjsonpath.New("delete_protection"), knownvalue.Bool(false)),
-					statecheck.ExpectKnownValue(byID2.TFID(), tfjsonpath.New("ip_address"), knownvalue.StringRegexp(regexp.MustCompile(`\.\d+$`))),
-					statecheck.ExpectKnownValue(byID2.TFID(), tfjsonpath.New("ip_network"), knownvalue.Null()),
-
-					statecheck.ExpectKnownValue(byName1.TFID(), tfjsonpath.New("name"), knownvalue.StringExact(fmt.Sprintf("main-ipv6--%d", tmplMan.RandInt))),
-					statecheck.ExpectKnownValue(byName1.TFID(), tfjsonpath.New("type"), knownvalue.StringExact("ipv6")),
-					statecheck.ExpectKnownValue(byName1.TFID(), tfjsonpath.New("home_location"), knownvalue.StringExact(teste2e.TestLocationName)),
-					statecheck.ExpectKnownValue(byName1.TFID(), tfjsonpath.New("server_id"), knownvalue.Null()),
-					statecheck.ExpectKnownValue(byName1.TFID(), tfjsonpath.New("delete_protection"), knownvalue.Bool(false)),
-					statecheck.ExpectKnownValue(byName1.TFID(), tfjsonpath.New("ip_address"), knownvalue.StringRegexp(regexp.MustCompile(`::$`))),
-					statecheck.ExpectKnownValue(byName1.TFID(), tfjsonpath.New("ip_network"), knownvalue.StringRegexp(regexp.MustCompile(`\/64$`))),
-
-					statecheck.ExpectKnownValue(byName2.TFID(), tfjsonpath.New("name"), knownvalue.StringExact(fmt.Sprintf("main-ipv4--%d", tmplMan.RandInt))),
-					statecheck.ExpectKnownValue(byName2.TFID(), tfjsonpath.New("type"), knownvalue.StringExact("ipv4")),
-					statecheck.ExpectKnownValue(byName2.TFID(), tfjsonpath.New("home_location"), knownvalue.StringExact(teste2e.TestLocationName)),
-					statecheck.ExpectKnownValue(byName2.TFID(), tfjsonpath.New("server_id"), knownvalue.Null()),
-					statecheck.ExpectKnownValue(byName2.TFID(), tfjsonpath.New("delete_protection"), knownvalue.Bool(false)),
-					statecheck.ExpectKnownValue(byName2.TFID(), tfjsonpath.New("ip_address"), knownvalue.StringRegexp(regexp.MustCompile(`\.\d+$`))),
-					statecheck.ExpectKnownValue(byName2.TFID(), tfjsonpath.New("ip_network"), knownvalue.Null()),
-
-					statecheck.ExpectKnownValue(byIPAddr1.TFID(), tfjsonpath.New("name"), knownvalue.StringExact(fmt.Sprintf("main-ipv6--%d", tmplMan.RandInt))),
-					statecheck.ExpectKnownValue(byIPAddr1.TFID(), tfjsonpath.New("type"), knownvalue.StringExact("ipv6")),
-					statecheck.ExpectKnownValue(byIPAddr1.TFID(), tfjsonpath.New("home_location"), knownvalue.StringExact(teste2e.TestLocationName)),
-					statecheck.ExpectKnownValue(byIPAddr1.TFID(), tfjsonpath.New("server_id"), knownvalue.Null()),
-					statecheck.ExpectKnownValue(byIPAddr1.TFID(), tfjsonpath.New("delete_protection"), knownvalue.Bool(false)),
-					statecheck.ExpectKnownValue(byIPAddr1.TFID(), tfjsonpath.New("ip_address"), knownvalue.StringRegexp(regexp.MustCompile(`::$`))),
-					statecheck.ExpectKnownValue(byIPAddr1.TFID(), tfjsonpath.New("ip_network"), knownvalue.StringRegexp(regexp.MustCompile(`\/64$`))),
-
-					statecheck.ExpectKnownValue(byIPAddr2.TFID(), tfjsonpath.New("name"), knownvalue.StringExact(fmt.Sprintf("main-ipv4--%d", tmplMan.RandInt))),
-					statecheck.ExpectKnownValue(byIPAddr2.TFID(), tfjsonpath.New("type"), knownvalue.StringExact("ipv4")),
-					statecheck.ExpectKnownValue(byIPAddr2.TFID(), tfjsonpath.New("home_location"), knownvalue.StringExact(teste2e.TestLocationName)),
-					statecheck.ExpectKnownValue(byIPAddr2.TFID(), tfjsonpath.New("server_id"), knownvalue.Null()),
-					statecheck.ExpectKnownValue(byIPAddr2.TFID(), tfjsonpath.New("delete_protection"), knownvalue.Bool(false)),
-					statecheck.ExpectKnownValue(byIPAddr2.TFID(), tfjsonpath.New("ip_address"), knownvalue.StringRegexp(regexp.MustCompile(`\.\d+$`))),
-					statecheck.ExpectKnownValue(byIPAddr2.TFID(), tfjsonpath.New("ip_network"), knownvalue.Null()),
-
-					statecheck.ExpectKnownValue(byLabel1.TFID(), tfjsonpath.New("name"), knownvalue.StringExact(fmt.Sprintf("main-ipv6--%d", tmplMan.RandInt))),
-					statecheck.ExpectKnownValue(byLabel1.TFID(), tfjsonpath.New("type"), knownvalue.StringExact("ipv6")),
-					statecheck.ExpectKnownValue(byLabel1.TFID(), tfjsonpath.New("home_location"), knownvalue.StringExact(teste2e.TestLocationName)),
-					statecheck.ExpectKnownValue(byLabel1.TFID(), tfjsonpath.New("server_id"), knownvalue.Null()),
-					statecheck.ExpectKnownValue(byLabel1.TFID(), tfjsonpath.New("delete_protection"), knownvalue.Bool(false)),
-					statecheck.ExpectKnownValue(byLabel1.TFID(), tfjsonpath.New("ip_address"), knownvalue.StringRegexp(regexp.MustCompile(`::$`))),
-					statecheck.ExpectKnownValue(byLabel1.TFID(), tfjsonpath.New("ip_network"), knownvalue.StringRegexp(regexp.MustCompile(`\/64$`))),
-
-					statecheck.ExpectKnownValue(byLabel2.TFID(), tfjsonpath.New("name"), knownvalue.StringExact(fmt.Sprintf("main-ipv4--%d", tmplMan.RandInt))),
-					statecheck.ExpectKnownValue(byLabel2.TFID(), tfjsonpath.New("type"), knownvalue.StringExact("ipv4")),
-					statecheck.ExpectKnownValue(byLabel2.TFID(), tfjsonpath.New("home_location"), knownvalue.StringExact(teste2e.TestLocationName)),
-					statecheck.ExpectKnownValue(byLabel2.TFID(), tfjsonpath.New("server_id"), knownvalue.Null()),
-					statecheck.ExpectKnownValue(byLabel2.TFID(), tfjsonpath.New("delete_protection"), knownvalue.Bool(false)),
-					statecheck.ExpectKnownValue(byLabel2.TFID(), tfjsonpath.New("ip_address"), knownvalue.StringRegexp(regexp.MustCompile(`\.\d+$`))),
-					statecheck.ExpectKnownValue(byLabel2.TFID(), tfjsonpath.New("ip_network"), knownvalue.Null()),
-				},
+					configStateChecks2(byID2.TFID()),
+					configStateChecks2(byName2.TFID()),
+					configStateChecks2(byIPAddr2.TFID()),
+					configStateChecks2(byLabel2.TFID()),
+				),
 			},
 		},
 	})
