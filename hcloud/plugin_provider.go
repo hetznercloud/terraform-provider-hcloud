@@ -22,6 +22,9 @@ import (
 	"github.com/hetznercloud/hcloud-go/v2/hcloud"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/datacenter"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/image"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/inferencemodel"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/inferencetoken"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/inferencetokentype"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/loadbalancer"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/loadbalancertype"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/location"
@@ -213,6 +216,12 @@ func (p *PluginProvider) DataSources(_ context.Context) []func() datasource.Data
 		datacenter.NewDataSourceList,
 		image.NewDataSource,
 		image.NewDataSourceList,
+		inferencemodel.NewDataSource,
+		inferencemodel.NewDataSourceList,
+		inferencetoken.NewDataSource,
+		inferencetoken.NewDataSourceList,
+		inferencetokentype.NewDataSource,
+		inferencetokentype.NewDataSourceList,
 		loadbalancertype.NewDataSource,
 		loadbalancertype.NewDataSourceList,
 		location.NewDataSource,
@@ -246,6 +255,7 @@ func (p *PluginProvider) DataSources(_ context.Context) []func() datasource.Data
 // the Metadata method. All resources must have unique names.
 func (p *PluginProvider) Resources(_ context.Context) []func() resource.Resource {
 	return []func() resource.Resource{
+		inferencetoken.NewResource,
 		loadbalancer.NewNetworkResource,
 		primaryip.NewResource,
 		rdns.NewResource,

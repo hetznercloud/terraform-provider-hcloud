@@ -1,0 +1,20 @@
+{{- /* vim: set ft=terraform: */ -}}
+
+resource "hcloud_inference_token" "{{ .RName }}" {
+  name  = "{{ .Name }}"
+  inference_token_type = "{{ .InferenceTokenType.Name }}"
+
+  {{- if .CostCap }}
+  cost_cap = {
+    net = "{{ .CostCap.Net }}"
+  }
+  {{- end }}
+
+  {{- if .Labels }}
+  labels = {{ .Labels | toPrettyJson }}
+  {{- end }}
+
+{{- if .Raw }}
+{{ .Raw | indent 2 }}
+{{- end }}
+}

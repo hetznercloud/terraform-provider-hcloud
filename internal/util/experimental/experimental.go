@@ -62,3 +62,7 @@ func (e Experimental) AppendDiagnostic(diags *diag.Diagnostics) {
 func (e Experimental) AppendNotice(description *string) {
 	*description = strings.TrimSuffix(*description, "\n") + e.notice
 }
+
+var (
+	Inference = New("Support for the Inference API", "experimental", "https://github.com/hetznercloud/terraform-provider-hcloud/issues/1574")
+)
