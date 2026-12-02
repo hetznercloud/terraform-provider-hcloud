@@ -45,6 +45,18 @@ var (
 	//
 	// The domain specified here must be available in the account running the tests.
 	TestCertificateDomain = getEnv("TEST_CERTIFICATE_DOMAIN", "")
+
+	// TestInferenceModelName is the name of the inference model that is used in all tests
+	TestInferenceModelName = getEnv("TEST_INFERENCE_MODEL_NAME", "zai-org/GLM-5.3-Flash")
+
+	// TestInferenceModelID is the id of the inference model that is used in all tests
+	TestInferenceModelID = getEnv("TEST_INFERENCE_MODEL_ID", "2")
+
+	// TestInferenceTokenTypeName is the name of the inference token type that is used in all tests
+	TestInferenceTokenTypeName = getEnv("TEST_INFERENCE_TOKEN_TYPE_NAME", "usgb")
+
+	// TestInferenceTokenTypeID is the id of the inference token type that is used in all tests
+	TestInferenceTokenTypeID = getEnv("TEST_INFERENCE_TOKEN_TYPE_ID", "1")
 )
 
 // PreCheck checks if all conditions for an acceptance test are

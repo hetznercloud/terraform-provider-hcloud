@@ -1,0 +1,7 @@
+{{- /* vim: set ft=terraform: */ -}}
+
+data "hcloud_inference_token" "{{ .RName }}" {
+  {{ if .ID -}}                 id = {{ .ID }}{{ end -}}
+  {{ if .Name -}}               name = {{ .Name }}{{ end -}}
+  {{ if .WithSelector -}}       with_selector = "{{ .WithSelector }}"{{ end }}
+}
