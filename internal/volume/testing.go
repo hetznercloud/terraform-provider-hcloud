@@ -70,16 +70,3 @@ type RData struct {
 func (d *RData) TFID() string {
 	return fmt.Sprintf("%s.%s", ResourceType, d.RName())
 }
-
-// RDataAttachment defines the fields for the "testdata/r/hcloud_volume_attachment" template.
-type RDataAttachment struct {
-	testtemplate.DataCommon
-
-	VolumeID string
-	ServerID string
-}
-
-// TFID returns the resource identifier.
-func (d *RDataAttachment) TFID() string {
-	return fmt.Sprintf("%s.%s", AttachmentResourceType, d.RName())
-}

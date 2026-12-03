@@ -1,4 +1,4 @@
-package volume
+package volumeattachment
 
 import (
 	"context"
@@ -13,13 +13,13 @@ import (
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/util/hcloudutil"
 )
 
-// AttachmentResourceType is the type name of the Hetzner Cloud Volume
+// ResourceType is the type name of the Hetzner Cloud Volume
 // attachment resource.
-const AttachmentResourceType = "hcloud_volume_attachment"
+const ResourceType = "hcloud_volume_attachment"
 
-// AttachmentResource creates a Terraform schema for the
+// Resource creates a Terraform schema for the
 // hcloud_volume_attachmetn resource.
-func AttachmentResource() *schema.Resource {
+func Resource() *schema.Resource {
 	return &schema.Resource{
 		CreateContext: resourceVolumeAttachmentCreate,
 		ReadContext:   resourceVolumeAttachmentRead,

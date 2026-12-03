@@ -1,4 +1,4 @@
-package volume_test
+package volumeattachment_test
 
 import (
 	"fmt"
@@ -15,6 +15,7 @@ import (
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/testsupport"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/testtemplate"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/volume"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/volumeattachment"
 )
 
 func TestAccVolumeAttachmentResource(t *testing.T) {
@@ -54,12 +55,12 @@ func TestAccVolumeAttachmentResource(t *testing.T) {
 	}
 	resVolume.SetRName("volume-attachment")
 
-	res := &volume.RDataAttachment{
+	res := &volumeattachment.RData{
 		VolumeID: resVolume.TFID() + ".id",
 		ServerID: resServer.TFID() + ".id",
 	}
 
-	resMove := &volume.RDataAttachment{
+	resMove := &volumeattachment.RData{
 		VolumeID: resVolume.TFID() + ".id",
 		ServerID: resServer2.TFID() + ".id",
 	}
