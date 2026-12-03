@@ -6,8 +6,17 @@ import (
 	"testing"
 
 	"github.com/hetznercloud/hcloud-go/v2/hcloud"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/testsupport"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/testtemplate"
 )
+
+// GetAPIResource returns a [testsupport.GetAPIResourceFunc] for [hcloud.Volume].
+func GetAPIResource() testsupport.GetAPIResourceFunc[hcloud.Volume] {
+	return func(c *hcloud.Client, attrs map[string]string) (*hcloud.Volume, error) {
+		result, _, err := c.Volume.Get(context.Background(), attrs["id"])
+		return result, err
+	}
+}
 
 // ByID returns a function that obtains a Volume by its ID.
 func ByID(t *testing.T, fl *hcloud.Volume) func(*hcloud.Client, int64) bool {
@@ -58,12 +67,13 @@ func (d *DDataList) TFID() string {
 type RData struct {
 	testtemplate.DataCommon
 
-	Name             string
-	Size             int
-	LocationName     string
-	Labels           map[string]string
-	ServerID         string
-	DeleteProtection bool
+	Name         string
+	Size         int
+	LocationName string
+	Labels       map[string]string
+	ServerID     string
+
+	Raw string
 }
 
 // TFID returns the resource identifier.
