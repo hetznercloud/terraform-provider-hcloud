@@ -68,7 +68,7 @@ See the [Floating IPs API documentation](https://docs.hetzner.cloud/reference/cl
 }
 
 type dataSourceListModel struct {
-	ID         types.String `tfsdk:"id"`
+	ID          types.String `tfsdk:"id"`
 	FloatingIPs types.List   `tfsdk:"floating_ips"`
 
 	WithSelector types.String `tfsdk:"with_selector"`
