@@ -9,8 +9,9 @@ import (
 type RData struct {
 	testtemplate.DataCommon
 
-	VolumeID string
-	ServerID string
+	VolumeID  string
+	ServerID  string
+	Automount *bool
 }
 
 func (d *RData) TFID() string {
