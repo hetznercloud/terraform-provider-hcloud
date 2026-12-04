@@ -1211,7 +1211,32 @@ runcmd:
 					"testdata/r/hcloud_server", hostRes,
 					"testdata/r/any",
 					fmt.Sprintf(`
-resource "terraform_data" "wait" {
+resource "terraform_data" "wait_bastion" {
+  triggers_replace = [
+    hcloud_server.bastion.id,
+    hcloud_server.host.id,
+  ]
+
+  connection {
+    type        = "ssh"
+    user        = "root"
+    host        = hcloud_server.bastion.ipv4_address
+    private_key = %[1]q
+  }
+
+  provisioner "remote-exec" {
+    inline = [
+      "cloud-init status --wait --long || test $? -eq 2",
+      "ip -br addr",
+      "ip route",
+      "ping -c 3 -w 300 ${one(hcloud_server.host.network[*].ip)}",
+    ]
+  }
+}
+
+resource "terraform_data" "wait_host" {
+  depends_on = [terraform_data.wait_bastion]
+
   triggers_replace = [
     hcloud_server.bastion.id,
     hcloud_server.host.id,
@@ -1221,7 +1246,7 @@ resource "terraform_data" "wait" {
     type        = "ssh"
     user        = "root"
     host        = one(hcloud_server.host.network[*].ip)
-    private_key = %q
+    private_key = %[1]q
 
     bastion_user = "root"
     bastion_host = hcloud_server.bastion.ipv4_address
