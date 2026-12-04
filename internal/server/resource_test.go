@@ -1227,8 +1227,6 @@ resource "terraform_data" "wait_bastion" {
   provisioner "remote-exec" {
     inline = [
       "cloud-init status --wait --long || test $? -eq 2",
-      "ip -br addr",
-      "ip route",
       "ping -c 3 -w 300 ${one(hcloud_server.host.network[*].ip)}",
     ]
   }
