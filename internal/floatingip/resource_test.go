@@ -225,12 +225,26 @@ func TestAccFloatingIPResource_Server(t *testing.T) {
 	resB3 := testtemplate.DeepCopy(t, resB1)
 	resB3.ServerID = srvs.ServerB.TFID() + ".id"
 
-	// Remove/Omit Server ID
+	// Set Server ID to 0 (should cause unassign)
 	resA4 := testtemplate.DeepCopy(t, resA3)
-	resA4.ServerID = ""
+	resA4.ServerID = "0"
 
 	resB4 := testtemplate.DeepCopy(t, resB3)
-	resB4.ServerID = ""
+	resB4.ServerID = "0"
+
+	// Re-assign for next test
+	resA5 := testtemplate.DeepCopy(t, resA4)
+	resA5.ServerID = srvs.ServerB.TFID() + ".id"
+
+	resB5 := testtemplate.DeepCopy(t, resB4)
+	resB5.ServerID = srvs.ServerB.TFID() + ".id"
+
+	// Remove/Omit Server ID
+	resA6 := testtemplate.DeepCopy(t, resA5)
+	resA6.ServerID = ""
+
+	resB6 := testtemplate.DeepCopy(t, resB5)
+	resB6.ServerID = ""
 
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 teste2e.PreCheck(t),
@@ -306,18 +320,64 @@ func TestAccFloatingIPResource_Server(t *testing.T) {
 				),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
-						plancheck.ExpectResourceAction(resA4.TFID(), plancheck.ResourceActionNoop),
-						plancheck.ExpectResourceAction(resB4.TFID(), plancheck.ResourceActionNoop),
+						plancheck.ExpectResourceAction(resA4.TFID(), plancheck.ResourceActionUpdate),
+						plancheck.ExpectResourceAction(resB4.TFID(), plancheck.ResourceActionUpdate),
 					},
 				},
 				ConfigStateChecks: []statecheck.StateCheck{
 					statecheck.ExpectKnownValue(resA4.TFID(), tfjsonpath.New("name"), knownvalue.StringExact(fmt.Sprintf("floating-ipv6--%d", tmplMan.RandInt))),
 					statecheck.ExpectKnownValue(resA4.TFID(), tfjsonpath.New("type"), knownvalue.StringExact(resA4.Type)),
-					statecheck.ExpectKnownValue(resA4.TFID(), tfjsonpath.New("server_id"), testsupport.Int64ExactFromFunc(func() int64 { return hcServerB.ID })),
+					statecheck.ExpectKnownValue(resA4.TFID(), tfjsonpath.New("server_id"), knownvalue.Int64Exact(0)),
 
 					statecheck.ExpectKnownValue(resB4.TFID(), tfjsonpath.New("name"), knownvalue.StringExact(fmt.Sprintf("floating-ipv4--%d", tmplMan.RandInt))),
 					statecheck.ExpectKnownValue(resB4.TFID(), tfjsonpath.New("type"), knownvalue.StringExact(resB4.Type)),
-					statecheck.ExpectKnownValue(resB4.TFID(), tfjsonpath.New("server_id"), testsupport.Int64ExactFromFunc(func() int64 { return hcServerB.ID })),
+					statecheck.ExpectKnownValue(resB4.TFID(), tfjsonpath.New("server_id"), knownvalue.Int64Exact(0)),
+				},
+			},
+			{
+				Config: tmplMan.Render(t,
+					"testdata/r/hcloud_server", srvs.ServerA,
+					"testdata/r/hcloud_server", srvs.ServerB,
+					"testdata/r/hcloud_floating_ip", resA5,
+					"testdata/r/hcloud_floating_ip", resB5,
+				),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(resA5.TFID(), plancheck.ResourceActionUpdate),
+						plancheck.ExpectResourceAction(resB5.TFID(), plancheck.ResourceActionUpdate),
+					},
+				},
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.ExpectKnownValue(resA5.TFID(), tfjsonpath.New("name"), knownvalue.StringExact(fmt.Sprintf("floating-ipv6--%d", tmplMan.RandInt))),
+					statecheck.ExpectKnownValue(resA5.TFID(), tfjsonpath.New("type"), knownvalue.StringExact(resA5.Type)),
+					statecheck.ExpectKnownValue(resA5.TFID(), tfjsonpath.New("server_id"), testsupport.Int64ExactFromFunc(func() int64 { return hcServerB.ID })),
+
+					statecheck.ExpectKnownValue(resB5.TFID(), tfjsonpath.New("name"), knownvalue.StringExact(fmt.Sprintf("floating-ipv4--%d", tmplMan.RandInt))),
+					statecheck.ExpectKnownValue(resB5.TFID(), tfjsonpath.New("type"), knownvalue.StringExact(resB5.Type)),
+					statecheck.ExpectKnownValue(resB5.TFID(), tfjsonpath.New("server_id"), testsupport.Int64ExactFromFunc(func() int64 { return hcServerB.ID })),
+				},
+			},
+			{
+				Config: tmplMan.Render(t,
+					"testdata/r/hcloud_server", srvs.ServerA,
+					"testdata/r/hcloud_server", srvs.ServerB,
+					"testdata/r/hcloud_floating_ip", resA6,
+					"testdata/r/hcloud_floating_ip", resB6,
+				),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(resA6.TFID(), plancheck.ResourceActionNoop),
+						plancheck.ExpectResourceAction(resB6.TFID(), plancheck.ResourceActionNoop),
+					},
+				},
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.ExpectKnownValue(resA6.TFID(), tfjsonpath.New("name"), knownvalue.StringExact(fmt.Sprintf("floating-ipv6--%d", tmplMan.RandInt))),
+					statecheck.ExpectKnownValue(resA6.TFID(), tfjsonpath.New("type"), knownvalue.StringExact(resA6.Type)),
+					statecheck.ExpectKnownValue(resA6.TFID(), tfjsonpath.New("server_id"), testsupport.Int64ExactFromFunc(func() int64 { return hcServerB.ID })),
+
+					statecheck.ExpectKnownValue(resB6.TFID(), tfjsonpath.New("name"), knownvalue.StringExact(fmt.Sprintf("floating-ipv4--%d", tmplMan.RandInt))),
+					statecheck.ExpectKnownValue(resB6.TFID(), tfjsonpath.New("type"), knownvalue.StringExact(resB6.Type)),
+					statecheck.ExpectKnownValue(resB6.TFID(), tfjsonpath.New("server_id"), testsupport.Int64ExactFromFunc(func() int64 { return hcServerB.ID })),
 				},
 			},
 		},
