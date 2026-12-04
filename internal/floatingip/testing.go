@@ -35,6 +35,8 @@ func ByID(t *testing.T, fl *hcloud.FloatingIP) func(*hcloud.Client, int64) bool 
 	}
 }
 
+// DData defines the fields for the "testdata/d/hcloud_floating_ip"
+// template.
 type DData struct {
 	testtemplate.DataCommon
 
@@ -45,10 +47,12 @@ type DData struct {
 	Raw            string
 }
 
+// TFID returns the data source identifier.
 func (d *DData) TFID() string {
 	return fmt.Sprintf("data.%s.%s", DataSourceType, d.RName())
 }
 
+// DDataList defines the fields for the "testdata/d/hcloud_floating_ips" template.
 type DDataList struct {
 	testtemplate.DataCommon
 
@@ -56,10 +60,12 @@ type DDataList struct {
 	Raw           string
 }
 
+// TFID DDataList the data source identifier.
 func (d *DDataList) TFID() string {
 	return fmt.Sprintf("data.%s.%s", DataSourceListType, d.RName())
 }
 
+// RData defines the fields for the "testdata/r/hcloud_floating_ip" template.
 type RData struct {
 	testtemplate.DataCommon
 
@@ -71,6 +77,7 @@ type RData struct {
 	DeleteProtection bool
 }
 
+// TFID returns the resource identifier.
 func (d *RData) TFID() string {
 	return fmt.Sprintf("%s.%s", ResourceType, d.RName())
 }
