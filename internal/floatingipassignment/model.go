@@ -6,7 +6,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 
 	"github.com/hetznercloud/hcloud-go/v2/hcloud"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/util"
@@ -29,11 +28,7 @@ func (m *model) tfAttributesTypes() map[string]attr.Type {
 	}
 }
 
-func (m *model) tfType() attr.Type {
-	return basetypes.ObjectType{AttrTypes: m.tfAttributesTypes()}
-}
-
-func (m *model) FromAPI(ctx context.Context, hc *hcloud.FloatingIP) diag.Diagnostics {
+func (m *model) FromAPI(_ context.Context, hc *hcloud.FloatingIP) diag.Diagnostics {
 	var diags diag.Diagnostics
 
 	m.ID = types.Int64Value(hc.ID)
