@@ -7,8 +7,6 @@ import (
 
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/certificate"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/firewall"
-	"github.com/hetznercloud/terraform-provider-hcloud/internal/floatingip"
-	"github.com/hetznercloud/terraform-provider-hcloud/internal/floatingipassignment"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/loadbalancer"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/network"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/placementgroup"
@@ -32,8 +30,6 @@ func TestProvider_Resources(t *testing.T) {
 		firewall.AttachmentResourceType,
 		certificate.UploadedResourceType,
 		certificate.ManagedResourceType,
-		floatingipassignment.ResourceType,
-		floatingip.ResourceType,
 		loadbalancer.ResourceType,
 		loadbalancer.ServiceResourceType,
 		loadbalancer.TargetResourceType,
@@ -62,8 +58,6 @@ func TestProvider_DataSources(t *testing.T) {
 		certificate.DataSourceListType,
 		firewall.DataSourceType,
 		firewall.DataSourceListType,
-		floatingip.DataSourceType,
-		floatingip.DataSourceListType,
 		loadbalancer.DataSourceType,
 		loadbalancer.DataSourceListType,
 		network.DataSourceType,
