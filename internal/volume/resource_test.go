@@ -236,7 +236,12 @@ func TestAccVolumeResource_WithServer(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 teste2e.PreCheck(t),
 		ProtoV6ProviderFactories: testmux.ProtoV6ProviderFactories(),
-		CheckDestroy:             testsupport.CheckAPIResourceAllAbsent(volume.ResourceType, volume.GetAPIResource()),
+
+		CheckDestroy: resource.ComposeTestCheckFunc(
+			testsupport.CheckAPIResourceAllAbsent(volume.ResourceType, volume.GetAPIResource()),
+			testsupport.CheckAPIResourceAllAbsent(server.ResourceType, server.GetAPIResource()),
+		),
+
 		Steps: []resource.TestStep{
 			{
 				Config: tmplMan.Render(t,
@@ -357,7 +362,12 @@ func TestAccVolumeResource_WithServerMultipleVolumes(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 teste2e.PreCheck(t),
 		ProtoV6ProviderFactories: testmux.ProtoV6ProviderFactories(),
-		CheckDestroy:             testsupport.CheckAPIResourceAllAbsent(volume.ResourceType, volume.GetAPIResource()),
+
+		CheckDestroy: resource.ComposeTestCheckFunc(
+			testsupport.CheckAPIResourceAllAbsent(volume.ResourceType, volume.GetAPIResource()),
+			testsupport.CheckAPIResourceAllAbsent(server.ResourceType, server.GetAPIResource()),
+		),
+
 		Steps: []resource.TestStep{
 			{
 				Config: tmplMan.Render(t,
