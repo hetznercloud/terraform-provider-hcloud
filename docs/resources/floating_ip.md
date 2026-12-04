@@ -16,15 +16,20 @@ See the [Floating IP API documentation](https://docs.hetzner.cloud/reference/clo
 ## Example Usage
 
 ```terraform
-resource "hcloud_server" "node1" {
-  name        = "node1"
-  image       = "debian-12"
+resource "hcloud_server" "main" {
+  name        = "server"
+  image       = "ubuntu-24.04"
   server_type = "cx23"
 }
 
-resource "hcloud_floating_ip" "master" {
+resource "hcloud_floating_ip" "main" {
+  name      = "floating-ip"
   type      = "ipv4"
-  server_id = hcloud_server.node1.id
+  server_id = hcloud_server.main.id
+
+  labels = {
+    key = "value"
+  }
 }
 ```
 
@@ -53,6 +58,15 @@ resource "hcloud_floating_ip" "master" {
 ## Import
 
 Import is supported using the following syntax:
+
+In Terraform v1.5.0 and later, the [`import` block](https://developer.hashicorp.com/terraform/language/import) can be used with the `id` attribute, for example:
+
+```terraform
+import {
+  to = hcloud_floating_ip.example
+  id = "$FLOATING_IP_ID"
+}
+```
 
 The [`terraform import` command](https://developer.hashicorp.com/terraform/cli/commands/import) can be used, for example:
 
