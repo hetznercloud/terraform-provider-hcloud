@@ -4,7 +4,6 @@ import (
 	"context"
 	"strconv"
 
-	"github.com/hashicorp/terraform-plugin-framework-validators/resourcevalidator"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -25,7 +24,8 @@ const ResourceType = "hcloud_floating_ip"
 
 var _ resource.Resource = (*Resource)(nil)
 var _ resource.ResourceWithConfigure = (*Resource)(nil)
-var _ resource.ResourceWithConfigValidators = (*Resource)(nil)
+
+var _ resource.ResourceWithModifyPlan = (*Resource)(nil)
 var _ resource.ResourceWithImportState = (*Resource)(nil)
 
 type Resource struct {
@@ -69,11 +69,17 @@ See the [Floating IP API documentation](https://docs.hetzner.cloud/reference/clo
 			MarkdownDescription: "Name of the Floating IP.",
 			Optional:            true,
 			Computed:            true,
+			PlanModifiers: []planmodifier.String{
+				stringplanmodifier.UseStateForUnknown(),
+			},
 		},
 		"description": schema.StringAttribute{
 			MarkdownDescription: "Description of the Floating IP.",
 			Optional:            true,
 			Computed:            true,
+			PlanModifiers: []planmodifier.String{
+				stringplanmodifier.UseStateForUnknown(),
+			},
 		},
 		"type": schema.StringAttribute{
 			MarkdownDescription: "Type of the Floating IP (`ipv4` or `ipv6`).",
@@ -87,8 +93,8 @@ See the [Floating IP API documentation](https://docs.hetzner.cloud/reference/clo
 			Optional:            true,
 			Computed:            true,
 			PlanModifiers: []planmodifier.String{
-				stringplanmodifier.RequiresReplace(),
 				stringplanmodifier.UseStateForUnknown(),
+				stringplanmodifier.RequiresReplace(),
 			},
 		},
 		"labels": resourceutil.LabelsSchema(),
@@ -120,15 +126,6 @@ See the [Floating IP API documentation](https://docs.hetzner.cloud/reference/clo
 	}
 }
 
-func (r *Resource) ConfigValidators(_ context.Context) []resource.ConfigValidator {
-	return []resource.ConfigValidator{
-		resourcevalidator.ExactlyOneOf(
-			path.MatchRoot("home_location"),
-			path.MatchRoot("server_id"),
-		),
-	}
-}
-
 func (r *Resource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var data model
 
@@ -150,7 +147,7 @@ func (r *Resource) Create(ctx context.Context, req resource.CreateRequest, resp 
 	if !data.HomeLocation.IsUnknown() && !data.HomeLocation.IsNull() {
 		opts.HomeLocation = &hcloud.Location{Name: data.HomeLocation.ValueString()}
 	}
-	if !data.ServerID.IsUnknown() && !data.ServerID.IsNull() {
+	if !data.ServerID.IsUnknown() && !data.ServerID.IsNull() && data.ServerID.ValueInt64() != 0 {
 		opts.Server = &hcloud.Server{ID: data.ServerID.ValueInt64()}
 	}
 
@@ -199,10 +196,13 @@ func (r *Resource) Create(ctx context.Context, req resource.CreateRequest, resp 
 		return
 	}
 
+	prior := data.ServerID
+
 	resp.Diagnostics.Append(data.FromAPI(ctx, in)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ServerID = serverIDFromAPI(prior, in)
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -226,10 +226,13 @@ func (r *Resource) Read(ctx context.Context, req resource.ReadRequest, resp *res
 		return
 	}
 
+	prior := data.ServerID
+
 	resp.Diagnostics.Append(data.FromAPI(ctx, in)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ServerID = serverIDFromAPI(prior, in)
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -248,7 +251,7 @@ func (r *Resource) Update(ctx context.Context, req resource.UpdateRequest, resp 
 	// Action: Delete Protection
 	if !plan.DeleteProtection.IsUnknown() && !plan.DeleteProtection.Equal(data.DeleteProtection) {
 		action, _, err := r.client.FloatingIP.ChangeProtection(ctx, floatingIP, hcloud.FloatingIPChangeProtectionOpts{
-			Delete: data.DeleteProtection.ValueBoolPointer(),
+			Delete: plan.DeleteProtection.ValueBoolPointer(),
 		})
 		if err != nil {
 			resp.Diagnostics.Append(hcloudutil.APIErrorDiagnostics(err)...)
@@ -263,7 +266,6 @@ func (r *Resource) Update(ctx context.Context, req resource.UpdateRequest, resp 
 
 	// Action: Server ID
 	if !plan.ServerID.IsUnknown() && !plan.ServerID.Equal(data.ServerID) {
-		// TODO: add tests for server_id=0
 		if plan.ServerID.ValueInt64() == 0 {
 			action, _, err := r.client.FloatingIP.Unassign(ctx, floatingIP)
 			if err != nil {
@@ -276,7 +278,7 @@ func (r *Resource) Update(ctx context.Context, req resource.UpdateRequest, resp 
 				return
 			}
 		} else {
-			action, _, err := r.client.FloatingIP.Assign(ctx, floatingIP, &hcloud.Server{ID: data.ServerID.ValueInt64()})
+			action, _, err := r.client.FloatingIP.Assign(ctx, floatingIP, &hcloud.Server{ID: plan.ServerID.ValueInt64()})
 			if err != nil {
 				resp.Diagnostics.Append(hcloudutil.APIErrorDiagnostics(err)...)
 				return
@@ -319,6 +321,7 @@ func (r *Resource) Update(ctx context.Context, req resource.UpdateRequest, resp 
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	data.ServerID = serverIDFromAPI(plan.ServerID, in)
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -331,10 +334,18 @@ func (r *Resource) Delete(ctx context.Context, req resource.DeleteRequest, resp 
 		return
 	}
 
-	floatingIP := &hcloud.FloatingIP{ID: data.ID.ValueInt64()}
+	floatingIP, _, err := r.client.FloatingIP.GetByID(ctx, data.ID.ValueInt64())
+	if err != nil {
+		resp.Diagnostics.Append(hcloudutil.APIErrorDiagnostics(err)...)
+		return
+	}
+	if floatingIP == nil {
+		// Floating IP was already deleted
+		return
+	}
 
 	// Unassign Floating IP before deletion
-	if data.ServerID.ValueInt64() != 0 {
+	if floatingIP.Server != nil {
 		action, _, err := r.client.FloatingIP.Unassign(ctx, floatingIP)
 		if err != nil {
 			if hcloud.IsError(err, hcloud.ErrorCodeNotFound) {
@@ -352,7 +363,7 @@ func (r *Resource) Delete(ctx context.Context, req resource.DeleteRequest, resp 
 		}
 	}
 
-	_, err := r.client.FloatingIP.Delete(ctx, floatingIP)
+	_, err = r.client.FloatingIP.Delete(ctx, floatingIP)
 	if err != nil {
 		if hcloud.IsError(err, hcloud.ErrorCodeNotFound) {
 			// Floating IP was already deleted
@@ -372,4 +383,36 @@ func (r *Resource) ImportState(ctx context.Context, req resource.ImportStateRequ
 	}
 
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), id)...)
+}
+
+func (r *Resource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	if !req.State.Raw.IsNull() || req.Plan.Raw.IsNull() {
+		return
+	}
+
+	var homeLocation types.String
+	var serverID types.Int64
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("home_location"), &homeLocation)...)
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("server_id"), &serverID)...)
+
+	hasNoServer := serverID.IsNull() || (!serverID.IsUnknown() && serverID.ValueInt64() == 0)
+	if homeLocation.IsNull() && hasNoServer {
+		resp.Diagnostics.AddError(
+			"Missing location",
+			"Either home_location or server_id must be set when creating a Floating IP.",
+		)
+	}
+}
+
+// serverIDFromAPI returns the server_id to store in state. The API reports an
+// unassigned Floating IP as having no server; an explicit 0 from the plan or
+// prior state is kept so `server_id = 0` (unassigned) stays stable.
+func serverIDFromAPI(prior types.Int64, in *hcloud.FloatingIP) types.Int64 {
+	if in.Server != nil {
+		return types.Int64Value(in.Server.ID)
+	}
+	if !prior.IsNull() && !prior.IsUnknown() && prior.ValueInt64() == 0 {
+		return types.Int64Value(0)
+	}
+	return types.Int64Null()
 }
