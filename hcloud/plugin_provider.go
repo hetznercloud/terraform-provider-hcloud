@@ -21,6 +21,8 @@ import (
 
 	"github.com/hetznercloud/hcloud-go/v2/hcloud"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/datacenter"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/floatingip"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/floatingipassignment"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/image"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/inferencemodel"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/inferencetoken"
@@ -215,6 +217,8 @@ func (p *PluginProvider) DataSources(_ context.Context) []func() datasource.Data
 	return []func() datasource.DataSource{
 		datacenter.NewDataSource,
 		datacenter.NewDataSourceList,
+		floatingip.NewDataSource,
+		floatingip.NewDataSourceList,
 		image.NewDataSource,
 		image.NewDataSourceList,
 		inferencemodel.NewDataSource,
@@ -258,6 +262,8 @@ func (p *PluginProvider) Resources(_ context.Context) []func() resource.Resource
 	return []func() resource.Resource{
 		inferencetoken.NewResource,
 		loadbalancernetwork.NewResource,
+		floatingip.NewResource,
+		floatingipassignment.NewResource,
 		primaryip.NewResource,
 		rdns.NewResource,
 		servernetwork.NewResource,
