@@ -14,10 +14,10 @@ import (
 
 var (
 	// TestImage is the system image that is used in all tests
-	TestImage = getEnv("TEST_IMAGE", "ubuntu-24.04")
+	TestImage = getEnv("TEST_IMAGE", "ubuntu-26.04")
 
 	// TestImageID is the system image ID that is used in all tests
-	TestImageID = getEnv("TEST_IMAGE_ID", "161547269")
+	TestImageID = getEnv("TEST_IMAGE_ID", "387894169")
 
 	// TestServerType is the default server type used in all tests
 	TestServerType = getEnv("TEST_SERVER_TYPE", "cpx02")
