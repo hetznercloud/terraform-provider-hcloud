@@ -36,6 +36,8 @@ func (m *model) FromAPI(_ context.Context, hc *hcloud.FloatingIP) diag.Diagnosti
 	m.FloatingIPID = types.Int64Value(hc.ID)
 	if hc.Server != nil {
 		m.ServerID = types.Int64Value(hc.Server.ID)
+	} else {
+		m.ServerID = types.Int64Null()
 	}
 
 	return diags
