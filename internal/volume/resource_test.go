@@ -178,8 +178,8 @@ func TestAccVolumeResource_Protection(t *testing.T) {
 					testsupport.CheckAPIResourcePresent(res2.TFID(), testsupport.CopyAPIResource(&hcVolume, volume.GetAPIResource())),
 				),
 				ConfigStateChecks: []statecheck.StateCheck{
-					statecheck.ExpectKnownValue(res1.TFID(), tfjsonpath.New("name"), knownvalue.StringExact(fmt.Sprintf("%s--%d", res1.Name, tmplMan.RandInt))),
-					statecheck.ExpectKnownValue(res1.TFID(), tfjsonpath.New("delete_protection"), knownvalue.Bool(false)),
+					statecheck.ExpectKnownValue(res2.TFID(), tfjsonpath.New("name"), knownvalue.StringExact(fmt.Sprintf("%s--%d", res2.Name, tmplMan.RandInt))),
+					statecheck.ExpectKnownValue(res2.TFID(), tfjsonpath.New("delete_protection"), knownvalue.Bool(false)),
 				},
 			},
 			{
@@ -195,8 +195,8 @@ func TestAccVolumeResource_Protection(t *testing.T) {
 					testsupport.CheckAPIResourcePresent(res3.TFID(), testsupport.CopyAPIResource(&hcVolume, volume.GetAPIResource())),
 				),
 				ConfigStateChecks: []statecheck.StateCheck{
-					statecheck.ExpectKnownValue(res1.TFID(), tfjsonpath.New("name"), knownvalue.StringExact(fmt.Sprintf("%s--%d", res1.Name, tmplMan.RandInt))),
-					statecheck.ExpectKnownValue(res1.TFID(), tfjsonpath.New("delete_protection"), knownvalue.Bool(false)),
+					statecheck.ExpectKnownValue(res3.TFID(), tfjsonpath.New("name"), knownvalue.StringExact(fmt.Sprintf("%s--%d", res3.Name, tmplMan.RandInt))),
+					statecheck.ExpectKnownValue(res3.TFID(), tfjsonpath.New("delete_protection"), knownvalue.Bool(false)),
 				},
 			},
 		},
@@ -289,7 +289,7 @@ func TestAccVolumeResource_WithServer(t *testing.T) {
 					testsupport.CheckAPIResourcePresent(res2.TFID(), testsupport.CopyAPIResource(&hcVolume, volume.GetAPIResource())),
 				),
 				ConfigStateChecks: []statecheck.StateCheck{
-					statecheck.ExpectKnownValue(res2.TFID(), tfjsonpath.New("name"), knownvalue.StringExact(fmt.Sprintf("%s--%d", res1.Name, tmplMan.RandInt))),
+					statecheck.ExpectKnownValue(res2.TFID(), tfjsonpath.New("name"), knownvalue.StringExact(fmt.Sprintf("%s--%d", res2.Name, tmplMan.RandInt))),
 					statecheck.ExpectKnownValue(res2.TFID(), tfjsonpath.New("server_id"), testsupport.Int64ExactFromFunc(func() int64 { return hcServerB.ID })),
 					statecheck.ExpectKnownValue(res2.TFID(), tfjsonpath.New("location"), knownvalue.StringExact(teste2e.TestLocationName)),
 				},
@@ -310,7 +310,7 @@ func TestAccVolumeResource_WithServer(t *testing.T) {
 					testsupport.CheckAPIResourcePresent(res3.TFID(), testsupport.CopyAPIResource(&hcVolume, volume.GetAPIResource())),
 				),
 				ConfigStateChecks: []statecheck.StateCheck{
-					statecheck.ExpectKnownValue(res3.TFID(), tfjsonpath.New("name"), knownvalue.StringExact(fmt.Sprintf("%s--%d", res1.Name, tmplMan.RandInt))),
+					statecheck.ExpectKnownValue(res3.TFID(), tfjsonpath.New("name"), knownvalue.StringExact(fmt.Sprintf("%s--%d", res3.Name, tmplMan.RandInt))),
 					statecheck.ExpectKnownValue(res3.TFID(), tfjsonpath.New("server_id"), testsupport.Int64ExactFromFunc(func() int64 { return hcServerB.ID })),
 					statecheck.ExpectKnownValue(res3.TFID(), tfjsonpath.New("location"), knownvalue.StringExact(teste2e.TestLocationName)),
 				},
@@ -331,7 +331,7 @@ func TestAccVolumeResource_WithServer(t *testing.T) {
 					testsupport.CheckAPIResourcePresent(res4.TFID(), testsupport.CopyAPIResource(&hcVolume, volume.GetAPIResource())),
 				),
 				ConfigStateChecks: []statecheck.StateCheck{
-					statecheck.ExpectKnownValue(res4.TFID(), tfjsonpath.New("name"), knownvalue.StringExact(fmt.Sprintf("%s--%d", res1.Name, tmplMan.RandInt))),
+					statecheck.ExpectKnownValue(res4.TFID(), tfjsonpath.New("name"), knownvalue.StringExact(fmt.Sprintf("%s--%d", res4.Name, tmplMan.RandInt))),
 					statecheck.ExpectKnownValue(res4.TFID(), tfjsonpath.New("server_id"), knownvalue.Int64Exact(0)),
 					statecheck.ExpectKnownValue(res4.TFID(), tfjsonpath.New("location"), knownvalue.StringExact(teste2e.TestLocationName)),
 				},
