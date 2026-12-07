@@ -1,8 +1,8 @@
 {{- /* vim: set ft=terraform: */ -}}
 
 resource "hcloud_ssh_key" "{{ .RName }}" {
-  name        = "{{ .Name }}--{{ .RInt }}"
-  public_key  = "{{ .PublicKey | trim }}"
+  name        = "{{ .Name }}"
+  public_key  = "{{ .PublicKey }}"
   {{- if .Labels }}
   labels = {{ .Labels | toPrettyJson }}
   {{- end }}
