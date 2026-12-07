@@ -410,7 +410,7 @@ func serverIDFromAPI(prior types.Int64, in *hcloud.FloatingIP) types.Int64 {
 	if in.Server != nil {
 		return types.Int64Value(in.Server.ID)
 	}
-	if !prior.IsNull() && !prior.IsUnknown() && prior.ValueInt64() == 0 {
+	if !prior.IsUnknown() && !prior.IsNull() && prior.ValueInt64() == 0 {
 		return types.Int64Value(0)
 	}
 	return types.Int64Null()
