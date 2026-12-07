@@ -122,6 +122,7 @@ type dataSourceModel struct {
 	model
 
 	WithSelector types.String `tfsdk:"with_selector"`
+	Selector     types.String `tfsdk:"selector"` // Deprecated: use with_selector
 }
 
 var _ util.ModelFromAPI[*hcloud.FloatingIP] = &dataSourceModel{}
