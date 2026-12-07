@@ -32,13 +32,13 @@ func TestAccServerResource(t *testing.T) {
 
 	var hcServer hcloud.Server
 
-	resSSHKey := sshkey.NewRData(t, "server-basic")
+	sks := sshkey.NewBlueprint(t)
 
 	res1 := &server.RData{
 		Name:                   "server-basic",
 		Type:                   teste2e.TestServerType,
 		Image:                  teste2e.TestImage,
-		SSHKeys:                []string{resSSHKey.TFID() + ".id"},
+		SSHKeys:                []string{sks.SSHKeyA.TFID() + ".id"},
 		ShutdownBeforeDeletion: true,
 	}
 	res1.SetRName("server-basic")
@@ -57,7 +57,7 @@ func TestAccServerResource(t *testing.T) {
 			{
 				// Create a new Server using the required values only.
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_server", res1,
 				),
 				Check: resource.ComposeTestCheckFunc(
@@ -66,7 +66,7 @@ func TestAccServerResource(t *testing.T) {
 					resource.TestCheckResourceAttr(res1.TFID(), "server_type", res1.Type),
 					resource.TestCheckResourceAttr(res1.TFID(), "image", res1.Image),
 					resource.TestCheckResourceAttrSet(res1.TFID(), "location"),
-					resource.TestCheckResourceAttrPair(resSSHKey.TFID(), "id", res1.TFID(), "ssh_keys.0"),
+					resource.TestCheckResourceAttrPair(sks.SSHKeyA.TFID(), "id", res1.TFID(), "ssh_keys.0"),
 					resource.TestCheckResourceAttrSet(res1.TFID(), "ipv4_address"),
 					resource.TestCheckResourceAttrSet(res1.TFID(), "ipv6_address"),
 					resource.TestCheckResourceAttrSet(res1.TFID(), "ipv6_network"),
@@ -88,7 +88,7 @@ func TestAccServerResource(t *testing.T) {
 				// Update the Server created in the previous step by
 				// setting all optional fields and renaming the Server.
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_server", res2,
 				),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
@@ -107,7 +107,7 @@ func TestAccServerResource(t *testing.T) {
 			{
 				// Revert the server to the original state to test the other direction for various options
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_server", res1,
 				),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
@@ -157,7 +157,7 @@ func TestAccServerResource_ImageID(t *testing.T) {
 
 	var hsServer hcloud.Server
 
-	resSSHKey := sshkey.NewRData(t, "server-image-id")
+	sks := sshkey.NewBlueprint(t)
 
 	resImage := &image.DData{
 		Name:             teste2e.TestImage,
@@ -170,7 +170,7 @@ func TestAccServerResource_ImageID(t *testing.T) {
 		Name:    "server-image-id",
 		Type:    teste2e.TestServerType,
 		Image:   fmt.Sprintf("${%s.id}", resImage.TFID()),
-		SSHKeys: []string{resSSHKey.TFID() + ".id"},
+		SSHKeys: []string{sks.SSHKeyA.TFID() + ".id"},
 	}
 	res.SetRName("server-image-id")
 
@@ -183,7 +183,7 @@ func TestAccServerResource_ImageID(t *testing.T) {
 				// Create a new Server using the required values
 				// only.
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/any", `resource "terraform_data" "defer" { input = "test" }`,
 					"testdata/d/hcloud_image", resImage,
 					"testdata/r/hcloud_server", res,
@@ -201,13 +201,13 @@ func TestAccServerResource_Resize(t *testing.T) {
 
 	var hcServer hcloud.Server
 
-	resSSHKey := sshkey.NewRData(t, "server-resize")
+	sks := sshkey.NewBlueprint(t)
 
 	res1 := &server.RData{
 		Name:    "server-resize",
 		Type:    teste2e.TestServerType,
 		Image:   teste2e.TestImage,
-		SSHKeys: []string{resSSHKey.TFID() + ".id"},
+		SSHKeys: []string{sks.SSHKeyA.TFID() + ".id"},
 	}
 	res1.SetRName("server-resize")
 
@@ -224,7 +224,7 @@ func TestAccServerResource_Resize(t *testing.T) {
 				// Create a new Server using the required values
 				// only.
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_server", res1,
 				),
 				Check: resource.ComposeTestCheckFunc(
@@ -238,7 +238,7 @@ func TestAccServerResource_Resize(t *testing.T) {
 				// Update the Server created in the previous step by
 				// setting all optional fields.
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_server", res2,
 				),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
@@ -261,13 +261,13 @@ func TestAccServerResource_ChangeUserData(t *testing.T) {
 
 	var hcServer1, hcServer2 hcloud.Server
 
-	sshKeyRes := sshkey.NewRData(t, "server-userdata")
+	sks := sshkey.NewBlueprint(t)
 
 	res1 := &server.RData{
 		Name:     "server-userdata",
 		Type:     teste2e.TestServerType,
 		Image:    teste2e.TestImage,
-		SSHKeys:  []string{sshKeyRes.TFID() + ".id"},
+		SSHKeys:  []string{sks.SSHKeyA.TFID() + ".id"},
 		UserData: "stuff",
 	}
 	res1.SetRName("server-userdata")
@@ -283,7 +283,7 @@ func TestAccServerResource_ChangeUserData(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", sshKeyRes,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_server", res1,
 				),
 				Check: resource.ComposeTestCheckFunc(
@@ -296,7 +296,7 @@ func TestAccServerResource_ChangeUserData(t *testing.T) {
 			},
 			{
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", sshKeyRes,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_server", res2,
 				),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
@@ -321,7 +321,7 @@ func TestAccServerResource_ISO(t *testing.T) {
 
 	var hcServer hcloud.Server
 
-	resSSHKey := sshkey.NewRData(t, "server-iso")
+	sks := sshkey.NewBlueprint(t)
 
 	res1 := &server.RData{
 		Name:     "server-iso",
@@ -329,7 +329,7 @@ func TestAccServerResource_ISO(t *testing.T) {
 		Image:    teste2e.TestImage,
 		UserData: "stuff",
 		ISO:      "8637", // Windows Server 2022 English
-		SSHKeys:  []string{resSSHKey.TFID() + ".id"},
+		SSHKeys:  []string{sks.SSHKeyA.TFID() + ".id"},
 	}
 	res1.SetRName("server-iso")
 
@@ -346,7 +346,7 @@ func TestAccServerResource_ISO(t *testing.T) {
 				// Create a new Server using the required values
 				// only.
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_server", res1,
 				),
 				Check: resource.ComposeTestCheckFunc(
@@ -360,7 +360,7 @@ func TestAccServerResource_ISO(t *testing.T) {
 			{
 				// Update ISO
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_server", res2,
 				),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
@@ -382,13 +382,13 @@ func TestAccServerResource_Rescue(t *testing.T) {
 
 	var hcServer hcloud.Server
 
-	resSSHKey := sshkey.NewRData(t, "server-rescue")
+	sks := sshkey.NewBlueprint(t)
 
 	res := &server.RData{
 		Name:    "server-rescue",
 		Type:    teste2e.TestServerType,
 		Image:   teste2e.TestImage,
-		SSHKeys: []string{resSSHKey.TFID() + ".id"},
+		SSHKeys: []string{sks.SSHKeyA.TFID() + ".id"},
 	}
 	res.SetRName("server-rescue")
 
@@ -403,7 +403,7 @@ func TestAccServerResource_Rescue(t *testing.T) {
 			{
 				// Create a new Server with rescue.
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_server", resRescue,
 				),
 				Check: resource.ComposeTestCheckFunc(
@@ -414,7 +414,7 @@ func TestAccServerResource_Rescue(t *testing.T) {
 			{
 				// Disable server rescue.
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_server", res,
 				),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
@@ -430,7 +430,7 @@ func TestAccServerResource_Rescue(t *testing.T) {
 			{
 				// Enable rescue on existing server.
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_server", resRescue,
 				),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
@@ -456,8 +456,7 @@ func TestAccServerResource_DirectAttachToNetwork(t *testing.T) {
 		hcServer   hcloud.Server
 	)
 
-	resSSHKey := sshkey.NewRData(t, "server-direct-attach-network")
-
+	sks := sshkey.NewBlueprint(t)
 	nws := network.NewBlueprint(t)
 
 	// Resource from which copies for every steps are made.
@@ -466,7 +465,7 @@ func TestAccServerResource_DirectAttachToNetwork(t *testing.T) {
 		Type:         teste2e.TestServerType,
 		LocationName: teste2e.TestLocationName,
 		Image:        teste2e.TestImage,
-		SSHKeys:      []string{resSSHKey.TFID() + ".id"},
+		SSHKeys:      []string{sks.SSHKeyA.TFID() + ".id"},
 	}
 	res.SetRName(res.Name)
 
@@ -541,7 +540,7 @@ func TestAccServerResource_DirectAttachToNetwork(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_network", nws.NetworkA,
 					"testdata/r/hcloud_network_subnet", nws.SubnetA1,
 					"testdata/r/hcloud_server", res1,
@@ -557,7 +556,7 @@ func TestAccServerResource_DirectAttachToNetwork(t *testing.T) {
 			},
 			{
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_network", nws.NetworkA,
 					"testdata/r/hcloud_network_subnet", nws.SubnetA1,
 					"testdata/r/hcloud_server", res2,
@@ -566,7 +565,7 @@ func TestAccServerResource_DirectAttachToNetwork(t *testing.T) {
 			},
 			{
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_network", nws.NetworkA,
 					"testdata/r/hcloud_network_subnet", nws.SubnetA1,
 					"testdata/r/hcloud_server", res3,
@@ -579,7 +578,7 @@ func TestAccServerResource_DirectAttachToNetwork(t *testing.T) {
 			},
 			{
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_network", nws.NetworkA,
 					"testdata/r/hcloud_network_subnet", nws.SubnetA1,
 					"testdata/r/hcloud_server", res4,
@@ -592,7 +591,7 @@ func TestAccServerResource_DirectAttachToNetwork(t *testing.T) {
 			},
 			{
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_network", nws.NetworkA,
 					"testdata/r/hcloud_network_subnet", nws.SubnetA1,
 					"testdata/r/hcloud_server", res5,
@@ -608,7 +607,7 @@ func TestAccServerResource_DirectAttachToNetwork(t *testing.T) {
 			{
 				// Remove networks for next step
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_server", res6,
 				),
 				Check: resource.ComposeTestCheckFunc(
@@ -622,7 +621,7 @@ func TestAccServerResource_DirectAttachToNetwork(t *testing.T) {
 			{
 				// Attach to two new networks at the same time
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_network", nws.NetworkA,
 					"testdata/r/hcloud_network_subnet", nws.SubnetA1,
 					"testdata/r/hcloud_network", nws.NetworkB,
@@ -650,15 +649,14 @@ func TestAccServerResource_DirectAttachToNetworkSubnetID(t *testing.T) {
 	)
 
 	nws := network.NewBlueprint(t)
-
-	resSSHKey := sshkey.NewRData(t, "server-direct-attach-subnet")
+	sks := sshkey.NewBlueprint(t)
 
 	res := &server.RData{
 		Name:         "server-subnet",
 		Type:         teste2e.TestServerType,
 		LocationName: teste2e.TestLocationName,
 		Image:        teste2e.TestImage,
-		SSHKeys:      []string{resSSHKey.TFID() + ".id"},
+		SSHKeys:      []string{sks.SSHKeyA.TFID() + ".id"},
 
 		DependsOn: []string{nws.SubnetA1.TFID(), nws.SubnetA2.TFID()},
 	}
@@ -730,7 +728,7 @@ func TestAccServerResource_DirectAttachToNetworkSubnetID(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_network", nws.NetworkA,
 					"testdata/r/hcloud_network_subnet", nws.SubnetA1,
 					"testdata/r/hcloud_network_subnet", nws.SubnetA2,
@@ -746,7 +744,7 @@ func TestAccServerResource_DirectAttachToNetworkSubnetID(t *testing.T) {
 			},
 			{
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_network", nws.NetworkA,
 					"testdata/r/hcloud_network_subnet", nws.SubnetA1,
 					"testdata/r/hcloud_network_subnet", nws.SubnetA2,
@@ -755,7 +753,7 @@ func TestAccServerResource_DirectAttachToNetworkSubnetID(t *testing.T) {
 			},
 			{
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_network", nws.NetworkA,
 					"testdata/r/hcloud_network_subnet", nws.SubnetA1,
 					"testdata/r/hcloud_network_subnet", nws.SubnetA2,
@@ -765,7 +763,7 @@ func TestAccServerResource_DirectAttachToNetworkSubnetID(t *testing.T) {
 			},
 			{
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_network", nws.NetworkA,
 					"testdata/r/hcloud_network_subnet", nws.SubnetA1,
 					"testdata/r/hcloud_network_subnet", nws.SubnetA2,
@@ -775,7 +773,7 @@ func TestAccServerResource_DirectAttachToNetworkSubnetID(t *testing.T) {
 			},
 			{
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_network", nws.NetworkA,
 					"testdata/r/hcloud_network_subnet", nws.SubnetA1,
 					"testdata/r/hcloud_network_subnet", nws.SubnetA2,
@@ -785,7 +783,7 @@ func TestAccServerResource_DirectAttachToNetworkSubnetID(t *testing.T) {
 			},
 			{
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_network", nws.NetworkA,
 					"testdata/r/hcloud_network_subnet", nws.SubnetA1,
 					"testdata/r/hcloud_network_subnet", nws.SubnetA2,
@@ -796,7 +794,7 @@ func TestAccServerResource_DirectAttachToNetworkSubnetID(t *testing.T) {
 			{
 				// Update server to attach with specific IP in the same subnet
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_network", nws.NetworkA,
 					"testdata/r/hcloud_network_subnet", nws.SubnetA1,
 					"testdata/r/hcloud_network_subnet", nws.SubnetA2,
@@ -812,7 +810,7 @@ func TestAccServerResource_DirectAttachToNetworkSubnetID(t *testing.T) {
 			},
 			{
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_network", nws.NetworkA,
 					"testdata/r/hcloud_network_subnet", nws.SubnetA1,
 					"testdata/r/hcloud_network_subnet", nws.SubnetA2,
@@ -839,8 +837,7 @@ func TestAccServerResource_DirectAttachToNetworkID(t *testing.T) {
 	)
 
 	nws := network.NewBlueprint(t)
-
-	resSSHKey := sshkey.NewRData(t, "server-network-id-compat")
+	sks := sshkey.NewBlueprint(t)
 
 	// Server using network_id only
 	res := &server.RData{
@@ -848,7 +845,7 @@ func TestAccServerResource_DirectAttachToNetworkID(t *testing.T) {
 		Type:         teste2e.TestServerType,
 		LocationName: teste2e.TestLocationName,
 		Image:        teste2e.TestImage,
-		SSHKeys:      []string{resSSHKey.TFID() + ".id"},
+		SSHKeys:      []string{sks.SSHKeyA.TFID() + ".id"},
 		Networks: []server.RDataInlineNetwork{{
 			NetworkID: nws.NetworkA.TFID() + ".id",
 			IP:        "10.0.1.10",
@@ -865,7 +862,7 @@ func TestAccServerResource_DirectAttachToNetworkID(t *testing.T) {
 			{
 				// Create server using network_id only
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_network", nws.NetworkA,
 					"testdata/r/hcloud_network_subnet", nws.SubnetA1,
 					"testdata/r/hcloud_server", res,
@@ -895,8 +892,7 @@ func TestAccServerResource_PrimaryIPs(t *testing.T) {
 
 	ips := primaryip.NewBlueprint(t)
 	nws := network.NewBlueprint(t)
-
-	resSSHKey := sshkey.NewRData(t, "server")
+	sks := sshkey.NewBlueprint(t)
 
 	// Create server with unmanaged primary ips and network
 	res1 := &server.RData{
@@ -904,7 +900,7 @@ func TestAccServerResource_PrimaryIPs(t *testing.T) {
 		Type:         teste2e.TestServerType,
 		LocationName: teste2e.TestLocationName,
 		Image:        teste2e.TestImage,
-		SSHKeys:      []string{resSSHKey.TFID() + ".id"},
+		SSHKeys:      []string{sks.SSHKeyA.TFID() + ".id"},
 		Networks: []server.RDataInlineNetwork{{
 			NetworkID: nws.NetworkA.TFID() + ".id",
 			IP:        "10.0.1.5",
@@ -972,7 +968,7 @@ func TestAccServerResource_PrimaryIPs(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_network", nws.NetworkA,
 					"testdata/r/hcloud_network_subnet", nws.SubnetA1,
 					"testdata/r/hcloud_server", res1,
@@ -990,7 +986,7 @@ func TestAccServerResource_PrimaryIPs(t *testing.T) {
 			},
 			{
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_network", nws.NetworkA,
 					"testdata/r/hcloud_network_subnet", nws.SubnetA1,
 					"testdata/r/hcloud_server", res2,
@@ -1011,7 +1007,7 @@ func TestAccServerResource_PrimaryIPs(t *testing.T) {
 			},
 			{
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_network", nws.NetworkA,
 					"testdata/r/hcloud_network_subnet", nws.SubnetA1,
 					"testdata/r/hcloud_primary_ip", ips.PrimaryIPv4A,
@@ -1035,7 +1031,7 @@ func TestAccServerResource_PrimaryIPs(t *testing.T) {
 			},
 			{
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_network", nws.NetworkA,
 					"testdata/r/hcloud_network_subnet", nws.SubnetA1,
 					"testdata/r/hcloud_primary_ip", ips.PrimaryIPv4A,
@@ -1059,7 +1055,7 @@ func TestAccServerResource_PrimaryIPs(t *testing.T) {
 			},
 			{
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_network", nws.NetworkA,
 					"testdata/r/hcloud_network_subnet", nws.SubnetA1,
 					"testdata/r/hcloud_primary_ip", ips.PrimaryIPv4A,
@@ -1083,7 +1079,7 @@ func TestAccServerResource_PrimaryIPs(t *testing.T) {
 			},
 			{
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_network", nws.NetworkA,
 					"testdata/r/hcloud_network_subnet", nws.SubnetA1,
 					"testdata/r/hcloud_primary_ip", ips.PrimaryIPv6C,
@@ -1106,7 +1102,7 @@ func TestAccServerResource_PrimaryIPs(t *testing.T) {
 			},
 			{
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_network", nws.NetworkA,
 					"testdata/r/hcloud_network_subnet", nws.SubnetA1,
 					"testdata/r/hcloud_primary_ip", ips.PrimaryIPv6C,
@@ -1141,8 +1137,7 @@ func TestAccServerResource_PrivateNetworkBastion(t *testing.T) {
 
 	name := "server-private-network-bastion"
 
-	resSSHKey := sshkey.NewRData(t, name)
-
+	sks := sshkey.NewBlueprint(t)
 	nws := network.NewBlueprint(t)
 
 	bastionRes := &server.RData{
@@ -1150,7 +1145,7 @@ func TestAccServerResource_PrivateNetworkBastion(t *testing.T) {
 		Type:         teste2e.TestServerType,
 		LocationName: teste2e.TestLocationName,
 		Image:        teste2e.TestImage,
-		SSHKeys:      []string{resSSHKey.TFID() + ".id"},
+		SSHKeys:      []string{sks.SSHKeyA.TFID() + ".id"},
 		Networks: []server.RDataInlineNetwork{{
 			NetworkID: nws.NetworkA.TFID() + ".id",
 		}},
@@ -1176,7 +1171,7 @@ runcmd:
 		Type:         teste2e.TestServerType,
 		LocationName: teste2e.TestLocationName,
 		Image:        teste2e.TestImage,
-		SSHKeys:      []string{resSSHKey.TFID() + ".id"},
+		SSHKeys:      []string{sks.SSHKeyA.TFID() + ".id"},
 		Networks: []server.RDataInlineNetwork{{
 			NetworkID: nws.NetworkA.TFID() + ".id",
 		}},
@@ -1204,7 +1199,7 @@ runcmd:
 		Steps: []resource.TestStep{
 			{
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_network", nws.NetworkA,
 					"testdata/r/hcloud_network_subnet", nws.SubnetA1,
 					"testdata/r/hcloud_server", bastionRes,
@@ -1254,7 +1249,7 @@ resource "terraform_data" "wait_host" {
     inline = ["cloud-init status --wait --long || test $? -eq 2"]
   }
 }
-`, resSSHKey.PrivateKey),
+`, sks.SSHKeyA.PrivateKey),
 				),
 			},
 		},
@@ -1560,14 +1555,14 @@ func TestAccServerResource_MigrateNetworkIDToSubnetID(t *testing.T) {
 
 	nws := network.NewBlueprint(t)
 
-	resSSHKey := sshkey.NewRData(t, "migrate-to-subnet")
+	sks := sshkey.NewBlueprint(t)
 
 	res := &server.RData{
 		Name:         "migrate-to-subnet",
 		Type:         teste2e.TestServerType,
 		LocationName: teste2e.TestLocationName,
 		Image:        teste2e.TestImage,
-		SSHKeys:      []string{resSSHKey.TFID() + ".id"},
+		SSHKeys:      []string{sks.SSHKeyA.TFID() + ".id"},
 	}
 	res.SetRName(res.Name)
 
@@ -1600,7 +1595,7 @@ func TestAccServerResource_MigrateNetworkIDToSubnetID(t *testing.T) {
 			{
 				// Create with network_id
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_network", nws.NetworkA,
 					"testdata/r/hcloud_network_subnet", nws.SubnetA1,
 					"testdata/r/hcloud_server", res1,
@@ -1617,7 +1612,7 @@ func TestAccServerResource_MigrateNetworkIDToSubnetID(t *testing.T) {
 			{
 				// Migrate to subnet_id, server should update, not replace
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_network", nws.NetworkA,
 					"testdata/r/hcloud_network_subnet", nws.SubnetA1,
 					"testdata/r/hcloud_server", res2,
@@ -1637,7 +1632,7 @@ func TestAccServerResource_MigrateNetworkIDToSubnetID(t *testing.T) {
 			{
 				// Remove IP field, server should keep the same IP (no re-attach)
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_network", nws.NetworkA,
 					"testdata/r/hcloud_network_subnet", nws.SubnetA1,
 					"testdata/r/hcloud_server", res3,
@@ -1657,7 +1652,7 @@ func TestAccServerResource_MigrateNetworkIDToSubnetID(t *testing.T) {
 			{
 				// Rollback to network_id with same IP, should not trigger changes
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_network", nws.NetworkA,
 					"testdata/r/hcloud_network_subnet", nws.SubnetA1,
 					"testdata/r/hcloud_server", res1,
@@ -1687,8 +1682,7 @@ func TestAccServerResource_SwitchSubnet(t *testing.T) {
 		hcServer  hcloud.Server
 	)
 
-	resSSHKey := sshkey.NewRData(t, "switch-subnet")
-
+	sks := sshkey.NewBlueprint(t)
 	nws := network.NewBlueprint(t)
 
 	res := &server.RData{
@@ -1696,7 +1690,7 @@ func TestAccServerResource_SwitchSubnet(t *testing.T) {
 		Type:         teste2e.TestServerType,
 		LocationName: teste2e.TestLocationName,
 		Image:        teste2e.TestImage,
-		SSHKeys:      []string{resSSHKey.TFID() + ".id"},
+		SSHKeys:      []string{sks.SSHKeyA.TFID() + ".id"},
 	}
 	res.SetRName(res.Name)
 
@@ -1722,7 +1716,7 @@ func TestAccServerResource_SwitchSubnet(t *testing.T) {
 			{
 				// Create with subnet1
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_network", nws.NetworkA,
 					"testdata/r/hcloud_network_subnet", nws.SubnetA1,
 					"testdata/r/hcloud_network_subnet", nws.SubnetA2,
@@ -1744,7 +1738,7 @@ func TestAccServerResource_SwitchSubnet(t *testing.T) {
 			{
 				// Switch to subnet2, IP changes so the server detaches and re-attaches
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_network", nws.NetworkA,
 					"testdata/r/hcloud_network_subnet", nws.SubnetA1,
 					"testdata/r/hcloud_network_subnet", nws.SubnetA2,
@@ -1777,15 +1771,14 @@ func TestAccServerResource_MixedNetworkAndSubnetID(t *testing.T) {
 	)
 
 	nws := network.NewBlueprint(t)
-
-	resSSHKey := sshkey.NewRData(t, "server-mixed-attach")
+	sks := sshkey.NewBlueprint(t)
 
 	res := &server.RData{
 		Name:         "server-mixed-networks",
 		Type:         teste2e.TestServerType,
 		LocationName: teste2e.TestLocationName,
 		Image:        teste2e.TestImage,
-		SSHKeys:      []string{resSSHKey.TFID() + ".id"},
+		SSHKeys:      []string{sks.SSHKeyA.TFID() + ".id"},
 	}
 	res.SetRName("server-mixed-networks")
 
@@ -1821,7 +1814,7 @@ func TestAccServerResource_MixedNetworkAndSubnetID(t *testing.T) {
 			{
 				// Create with mixed attachment types
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_network", nws.NetworkA,
 					"testdata/r/hcloud_network_subnet", nws.SubnetA1,
 					"testdata/r/hcloud_network", nws.NetworkB,
@@ -1840,7 +1833,7 @@ func TestAccServerResource_MixedNetworkAndSubnetID(t *testing.T) {
 			{
 				// Detach from network1, keep network2 via subnet_id
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_network", nws.NetworkA,
 					"testdata/r/hcloud_network_subnet", nws.SubnetA1,
 					"testdata/r/hcloud_network", nws.NetworkB,

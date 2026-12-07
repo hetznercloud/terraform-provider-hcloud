@@ -25,14 +25,14 @@ func TestAccServerActions(t *testing.T) {
 
 	s := &hcloud.Server{}
 
-	sk := sshkey.NewRData(t, "server-actions")
+	sks := sshkey.NewBlueprint(t)
 
 	res := &server.RData{
 		Name:         "server-actions",
 		Type:         teste2e.TestServerType,
 		Image:        teste2e.TestImage,
 		LocationName: teste2e.TestLocationName,
-		SSHKeys:      []string{sk.TFID() + ".id"},
+		SSHKeys:      []string{sks.SSHKeyA.TFID() + ".id"},
 	}
 	res.SetRName("default")
 
@@ -76,7 +76,7 @@ func TestAccServerActions(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", sk,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_server", res,
 					"testdata/a/hcloud_server", resActionPoweroff,
 					"testdata/a/hcloud_server", resActionPoweron,

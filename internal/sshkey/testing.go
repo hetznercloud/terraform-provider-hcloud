@@ -3,12 +3,14 @@ package sshkey
 import (
 	"context"
 	"fmt"
-	"strconv"
+	"strings"
 	"testing"
 
-	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/acctest"
+	"github.com/stretchr/testify/require"
 
 	"github.com/hetznercloud/hcloud-go/v2/hcloud"
+	"github.com/hetznercloud/hcloud-go/v2/hcloud/exp/kit/randutil"
+	"github.com/hetznercloud/hcloud-go/v2/hcloud/exp/kit/sshutil"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/testsupport"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/testtemplate"
 )
@@ -53,10 +55,13 @@ func (d *DDataList) TFID() string {
 type RData struct {
 	testtemplate.DataCommon
 
-	Name       string
-	PublicKey  string
-	PrivateKey string // nolint: gosec
-	Labels     map[string]string
+	Name      string
+	PublicKey string
+	Labels    map[string]string
+
+	// Internal properties
+	PrivateKey  string // nolint: gosec
+	FingerPrint string
 }
 
 // TFID returns the resource identifier.
@@ -64,19 +69,49 @@ func (d *RData) TFID() string {
 	return fmt.Sprintf("%s.%s", ResourceType, d.RName())
 }
 
-// NewRData creates data for a new sshkey resource.
-func NewRData(t *testing.T, name string) *RData {
-	publicKeyMaterial, privateKeyMaterial, err := acctest.RandSSHKeyPair("hcloud@ssh-acceptance-test")
-	rInt := acctest.RandInt()
-	if err != nil {
-		t.Fatal(err)
+type Blueprint struct {
+	SSHKeyA *RData
+	SSHKeyB *RData
+}
+
+func NewBlueprint(t *testing.T) *Blueprint {
+	t.Helper()
+
+	b := &Blueprint{}
+
+	{
+		sshPrivateKey, sshPublicKey, err := sshutil.GenerateKeyPair()
+		require.NoError(t, err)
+
+		sshFingerprint, err := sshutil.GetPublicKeyFingerprint(sshPublicKey)
+		require.NoError(t, err)
+
+		b.SSHKeyA = &RData{
+			Name:        "a-" + randutil.GenerateID(),
+			PrivateKey:  strings.TrimSpace(string(sshPrivateKey)),
+			PublicKey:   strings.TrimSpace(string(sshPublicKey)),
+			FingerPrint: sshFingerprint,
+			Labels:      map[string]string{"key": randutil.GenerateID()},
+		}
+		b.SSHKeyA.SetRName("a")
 	}
-	r := &RData{
-		Name:       name,
-		PublicKey:  publicKeyMaterial,
-		PrivateKey: privateKeyMaterial,
-		Labels:     map[string]string{"key": strconv.Itoa(rInt)},
+
+	{
+		sshPrivateKey, sshPublicKey, err := sshutil.GenerateKeyPair()
+		require.NoError(t, err)
+
+		sshFingerprint, err := sshutil.GetPublicKeyFingerprint(sshPublicKey)
+		require.NoError(t, err)
+
+		b.SSHKeyB = &RData{
+			Name:        "b-" + randutil.GenerateID(),
+			PrivateKey:  strings.TrimSpace(string(sshPrivateKey)),
+			PublicKey:   strings.TrimSpace(string(sshPublicKey)),
+			FingerPrint: sshFingerprint,
+			Labels:      map[string]string{"key": randutil.GenerateID()},
+		}
+		b.SSHKeyB.SetRName("b")
 	}
-	r.SetRName(name)
-	return r
+
+	return b
 }

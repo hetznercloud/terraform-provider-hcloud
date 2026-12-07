@@ -24,7 +24,8 @@ func TestAccVolumeAttachmentResource(t *testing.T) {
 	var v hcloud.Volume
 	tmplMan := testtemplate.Manager{}
 
-	resSSHKey := sshkey.NewRData(t, "server-vol")
+	sks := sshkey.NewBlueprint(t)
+
 	resServer := &server.RData{
 		Name:  "vol-attachment",
 		Type:  teste2e.TestServerType,
@@ -32,7 +33,7 @@ func TestAccVolumeAttachmentResource(t *testing.T) {
 		Labels: map[string]string{
 			"tf-test": fmt.Sprintf("tf-test-vol-attachment-%d", tmplMan.RandInt),
 		},
-		SSHKeys: []string{resSSHKey.TFID() + ".id"},
+		SSHKeys: []string{sks.SSHKeyA.TFID() + ".id"},
 	}
 	resServer.SetRName("server_attachment")
 
@@ -44,7 +45,7 @@ func TestAccVolumeAttachmentResource(t *testing.T) {
 			"tf-test": fmt.Sprintf("tf-test-vol-attachment-%d", tmplMan.RandInt),
 		},
 		LocationName: fmt.Sprintf("${%s.location}", resServer.TFID()),
-		SSHKeys:      []string{resSSHKey.TFID() + ".id"},
+		SSHKeys:      []string{sks.SSHKeyA.TFID() + ".id"},
 	}
 	resServer2.SetRName("server2_attachment")
 
@@ -73,7 +74,7 @@ func TestAccVolumeAttachmentResource(t *testing.T) {
 				// Create a new Volume attachment using the required values
 				// only.
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_server", resServer,
 					"testdata/r/hcloud_server", resServer2,
 					"testdata/r/hcloud_volume", resVolume,
@@ -97,7 +98,7 @@ func TestAccVolumeAttachmentResource(t *testing.T) {
 				// Move the Volume to another server using the
 				// attachment.
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_server", resServer,
 					"testdata/r/hcloud_server", resServer2,
 					"testdata/r/hcloud_volume", resVolume,
