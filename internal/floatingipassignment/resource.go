@@ -100,7 +100,7 @@ func (r *Resource) Create(ctx context.Context, req resource.CreateRequest, resp 
 
 	// Since a floating ip can only be assigned to one server
 	// we can use the floating ip id as id in state
-	data.ID = data.FloatingIPID
+	data.ID = types.StringValue(strconv.FormatInt(data.FloatingIPID.ValueInt64(), 10))
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -111,8 +111,13 @@ func (r *Resource) Read(ctx context.Context, req resource.ReadRequest, resp *res
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	dataID, err := strconv.ParseInt(data.ID.ValueString(), 10, 64)
+	if err != nil {
+		resp.Diagnostics.AddError("Failed to parse ID attribute", err.Error())
+		return
+	}
 
-	floatingIP, _, err := r.client.FloatingIP.GetByID(ctx, data.ID.ValueInt64())
+	floatingIP, _, err := r.client.FloatingIP.GetByID(ctx, dataID)
 	if err != nil {
 		resp.Diagnostics.Append(hcloudutil.APIErrorDiagnostics(err)...)
 		return
@@ -123,9 +128,10 @@ func (r *Resource) Read(ctx context.Context, req resource.ReadRequest, resp *res
 		return
 	}
 
-	data.ID = types.Int64Value(floatingIP.ID)
-	data.FloatingIPID = types.Int64Value(floatingIP.ID)
-	data.ServerID = types.Int64Value(floatingIP.Server.ID)
+	resp.Diagnostics.Append(data.FromAPI(ctx, floatingIP)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -142,7 +148,7 @@ func (r *Resource) Update(ctx context.Context, req resource.UpdateRequest, resp 
 	// On failure, keep the prior state rather than the plan.
 	resp.State.Raw = req.State.Raw.Copy()
 
-	floatingIP := &hcloud.FloatingIP{ID: data.ID.ValueInt64()}
+	floatingIP := &hcloud.FloatingIP{ID: data.FloatingIPID.ValueInt64()}
 	server := &hcloud.Server{ID: plan.ServerID.ValueInt64()}
 
 	if !plan.ServerID.IsUnknown() && !plan.ServerID.Equal(data.ServerID) {
@@ -182,10 +188,8 @@ func (r *Resource) Delete(ctx context.Context, req resource.DeleteRequest, resp 
 		return
 	}
 
-	floatingIP := &hcloud.FloatingIP{ID: data.FloatingIPID.ValueInt64()}
-
-	if floatingIP.Server != nil {
-		action, _, err := r.client.FloatingIP.Unassign(ctx, floatingIP)
+	if !data.ServerID.IsNull() {
+		action, _, err := r.client.FloatingIP.Unassign(ctx, &hcloud.FloatingIP{ID: data.FloatingIPID.ValueInt64()})
 		if err != nil {
 			if hcloud.IsError(err, hcloud.ErrorCodeNotFound) {
 				// Floating IP was already deleted

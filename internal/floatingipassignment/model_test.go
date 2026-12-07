@@ -26,7 +26,7 @@ func TestModel(t *testing.T) {
 
 	o := &model{}
 	assert.Nil(t, o.FromAPI(ctx, in))
-	assert.Equal(t, int64(42), o.ID.ValueInt64())
+	assert.Equal(t, "42", o.ID.ValueString())
 	assert.Equal(t, int64(42), o.FloatingIPID.ValueInt64())
 	assert.Equal(t, int64(3), o.ServerID.ValueInt64())
 }
