@@ -145,9 +145,6 @@ func (r *Resource) Update(ctx context.Context, req resource.UpdateRequest, resp 
 		return
 	}
 
-	// On failure, keep the prior state rather than the plan.
-	resp.State.Raw = req.State.Raw.Copy()
-
 	floatingIP := &hcloud.FloatingIP{ID: data.FloatingIPID.ValueInt64()}
 	server := &hcloud.Server{ID: plan.ServerID.ValueInt64()}
 
