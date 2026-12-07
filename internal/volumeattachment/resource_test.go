@@ -28,10 +28,7 @@ func TestAccVolumeAttachmentResource(t *testing.T) {
 	var hcVolume hcloud.Volume
 
 	sks := sshkey.NewBlueprint(t)
-	srvs := server.NewBlueprint(t)
-
-	srvs.ServerA.SSHKeys = []string{sks.SSHKeyA.TFID() + ".id"}
-	srvs.ServerB.SSHKeys = []string{sks.SSHKeyA.TFID() + ".id"}
+	srvs := server.NewBlueprint(t).WithSSHKeys(sks)
 
 	resVolume := &volume.RData{
 		Name:         "volume",

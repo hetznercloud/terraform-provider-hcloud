@@ -13,6 +13,7 @@ import (
 
 	"github.com/hetznercloud/hcloud-go/v2/hcloud"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/server"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/sshkey"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/teste2e"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/testmux"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/testsupport"
@@ -211,7 +212,8 @@ func TestAccVolumeResource_WithServer(t *testing.T) {
 		hcServerB hcloud.Server
 	)
 
-	srvs := server.NewBlueprint(t)
+	sks := sshkey.NewBlueprint(t)
+	srvs := server.NewBlueprint(t).WithSSHKeys(sks)
 
 	res1 := &volume.RData{
 		Name:     "volume",
@@ -245,6 +247,7 @@ func TestAccVolumeResource_WithServer(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: tmplMan.Render(t,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_server", srvs.ServerA,
 					"testdata/r/hcloud_server", srvs.ServerB,
 					"testdata/r/hcloud_volume", res1,
@@ -272,6 +275,7 @@ func TestAccVolumeResource_WithServer(t *testing.T) {
 			},
 			{
 				Config: tmplMan.Render(t,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_server", srvs.ServerA,
 					"testdata/r/hcloud_server", srvs.ServerB,
 					"testdata/r/hcloud_volume", res2,
@@ -292,6 +296,7 @@ func TestAccVolumeResource_WithServer(t *testing.T) {
 			},
 			{
 				Config: tmplMan.Render(t,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_server", srvs.ServerA,
 					"testdata/r/hcloud_server", srvs.ServerB,
 					"testdata/r/hcloud_volume", res3,
@@ -312,6 +317,7 @@ func TestAccVolumeResource_WithServer(t *testing.T) {
 			},
 			{
 				Config: tmplMan.Render(t,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_server", srvs.ServerA,
 					"testdata/r/hcloud_server", srvs.ServerB,
 					"testdata/r/hcloud_volume", res4,
@@ -343,7 +349,8 @@ func TestAccVolumeResource_WithServerMultipleVolumes(t *testing.T) {
 		hcServerA hcloud.Server
 	)
 
-	srvs := server.NewBlueprint(t)
+	sks := sshkey.NewBlueprint(t)
+	srvs := server.NewBlueprint(t).WithSSHKeys(sks)
 
 	resA1 := &volume.RData{
 		Name:     "volume-a",
@@ -371,6 +378,7 @@ func TestAccVolumeResource_WithServerMultipleVolumes(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: tmplMan.Render(t,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_server", srvs.ServerA,
 					"testdata/r/hcloud_volume", resA1,
 					"testdata/r/hcloud_volume", resB1,
