@@ -20,7 +20,8 @@ func TestAccSnapshotResource(t *testing.T) {
 	var s hcloud.Image
 	tmplMan := testtemplate.Manager{}
 
-	sk := sshkey.NewRData(t, "snapshot-basic")
+	sks := sshkey.NewBlueprint(t)
+
 	resServer := &server.RData{
 		Name:  "snapshot-test",
 		Type:  teste2e.TestServerType,
@@ -28,7 +29,7 @@ func TestAccSnapshotResource(t *testing.T) {
 		Labels: map[string]string{
 			"tf-test": fmt.Sprintf("tf-test-snapshot-%d", tmplMan.RandInt),
 		},
-		SSHKeys: []string{sk.TFID() + ".id"},
+		SSHKeys: []string{sks.SSHKeyA.TFID() + ".id"},
 	}
 	resServer.SetRName("server-snapshot")
 	res := &snapshot.RData{
@@ -55,7 +56,7 @@ func TestAccSnapshotResource(t *testing.T) {
 				// Create a new Snapshot using the required values
 				// only.
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", sk,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_server", resServer,
 					"testdata/r/hcloud_snapshot", res,
 				),
@@ -74,7 +75,7 @@ func TestAccSnapshotResource(t *testing.T) {
 				// Update the Snapshot created in the previous step by
 				// setting all optional fields and renaming the Snapshot.
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", sk,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_server", resServer,
 					"testdata/r/hcloud_snapshot", resRenamed,
 				),

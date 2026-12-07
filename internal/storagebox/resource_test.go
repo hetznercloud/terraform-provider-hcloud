@@ -65,10 +65,10 @@ func TestAccStorageBoxResource(t *testing.T) {
 		}
 	`
 
-	sshKey := sshkey.NewRData(t, "storage-box")
+	sks := sshkey.NewBlueprint(t)
 
 	resWithSSHKey := testtemplate.DeepCopy(t, resOptional)
-	resWithSSHKey.SSHKeys = []string{sshKey.PublicKey}
+	resWithSSHKey.SSHKeys = []string{sks.SSHKeyA.PublicKey}
 
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 teste2e.PreCheck(t),
@@ -167,7 +167,7 @@ func TestAccStorageBoxResource(t *testing.T) {
 					statecheck.ExpectKnownValue(resWithSSHKey.TFID(), tfjsonpath.New("password"), knownvalue.StringExact(resWithSSHKey.Password)),
 					statecheck.ExpectKnownValue(resWithSSHKey.TFID(), tfjsonpath.New("labels"), knownvalue.MapExact(map[string]knownvalue.Check{"foo": knownvalue.StringExact("bar")})),
 					statecheck.ExpectKnownValue(resWithSSHKey.TFID(), tfjsonpath.New("ssh_keys"), knownvalue.SetSizeExact(1)),
-					statecheck.ExpectKnownValue(resWithSSHKey.TFID(), tfjsonpath.New("ssh_keys").AtSliceIndex(0), knownvalue.StringExact(sshKey.PublicKey)),
+					statecheck.ExpectKnownValue(resWithSSHKey.TFID(), tfjsonpath.New("ssh_keys").AtSliceIndex(0), knownvalue.StringExact(sks.SSHKeyA.PublicKey)),
 					statecheck.ExpectKnownValue(resWithSSHKey.TFID(), tfjsonpath.New("access_settings").AtMapKey("reachable_externally"), knownvalue.Bool(true)),
 					statecheck.ExpectKnownValue(resWithSSHKey.TFID(), tfjsonpath.New("access_settings").AtMapKey("samba_enabled"), knownvalue.Bool(true)),
 					statecheck.ExpectKnownValue(resWithSSHKey.TFID(), tfjsonpath.New("access_settings").AtMapKey("ssh_enabled"), knownvalue.Bool(true)),

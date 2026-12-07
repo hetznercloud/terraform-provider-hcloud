@@ -27,12 +27,13 @@ func TestAccLoadBalancerTargetResource_ServerTarget(t *testing.T) {
 
 	tmplMan := testtemplate.Manager{}
 
-	resSSHKey := sshkey.NewRData(t, "lb-server-target")
+	sks := sshkey.NewBlueprint(t)
+
 	resServer := &server.RData{
 		Name:    "lb-server-target",
 		Type:    teste2e.TestServerType,
 		Image:   teste2e.TestImage,
-		SSHKeys: []string{resSSHKey.TFID() + ".id"},
+		SSHKeys: []string{sks.SSHKeyA.TFID() + ".id"},
 	}
 	resServer.SetRName("lb-server-target")
 
@@ -57,7 +58,7 @@ func TestAccLoadBalancerTargetResource_ServerTarget(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_server", resServer,
 					"testdata/r/hcloud_load_balancer", resLoadBalancer,
 					"testdata/r/hcloud_load_balancer_target", res1,
@@ -93,12 +94,13 @@ func TestAccLoadBalancerTargetResource_ServerTarget_UsePrivateIP(t *testing.T) {
 
 	tmplMan := testtemplate.Manager{}
 
-	resSSHKey := sshkey.NewRData(t, "test")
+	sks := sshkey.NewBlueprint(t)
+
 	resServer := &server.RData{
 		Name:    "lb-server-target-pi",
 		Type:    teste2e.TestServerType,
 		Image:   teste2e.TestImage,
-		SSHKeys: []string{resSSHKey.TFID() + ".id"},
+		SSHKeys: []string{sks.SSHKeyA.TFID() + ".id"},
 	}
 	resServer.SetRName("test")
 
@@ -160,7 +162,7 @@ func TestAccLoadBalancerTargetResource_ServerTarget_UsePrivateIP(t *testing.T) {
 				Config: tmplMan.Render(t,
 					"testdata/r/hcloud_network", resNetwork,
 					"testdata/r/hcloud_network_subnet", resNetworkSubnet,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_server", resServer,
 					"testdata/r/hcloud_server_network", resServerNetwork,
 					"testdata/r/hcloud_load_balancer", resLoadBalancer,
@@ -194,7 +196,8 @@ func TestAccLoadBalancerTargetResource_LabelSelectorTarget(t *testing.T) {
 
 	selector := fmt.Sprintf("tf-test=tf-test-%d", tmplMan.RandInt)
 
-	resSSHKey := sshkey.NewRData(t, "lb-label-target")
+	sks := sshkey.NewBlueprint(t)
+
 	resServer := &server.RData{
 		Name:  "lb-server-target",
 		Type:  teste2e.TestServerType,
@@ -202,7 +205,7 @@ func TestAccLoadBalancerTargetResource_LabelSelectorTarget(t *testing.T) {
 		Labels: map[string]string{
 			"tf-test": fmt.Sprintf("tf-test-%d", tmplMan.RandInt),
 		},
-		SSHKeys: []string{resSSHKey.TFID() + ".id"},
+		SSHKeys: []string{sks.SSHKeyA.TFID() + ".id"},
 	}
 	resServer.SetRName("lb-server-target")
 
@@ -227,7 +230,7 @@ func TestAccLoadBalancerTargetResource_LabelSelectorTarget(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_server", resServer,
 					"testdata/r/hcloud_load_balancer", resLoadBalancer,
 					"testdata/r/hcloud_load_balancer_target", res1,
@@ -257,6 +260,8 @@ func TestAccLoadBalancerTargetResource_LabelSelectorTarget_UsePrivateIP(t *testi
 	)
 	tmplMan := testtemplate.Manager{}
 
+	sks := sshkey.NewBlueprint(t)
+
 	resNetwork := &network.RData{
 		Name:    "lb-target-test-network",
 		IPRange: "10.0.0.0/16",
@@ -271,7 +276,6 @@ func TestAccLoadBalancerTargetResource_LabelSelectorTarget_UsePrivateIP(t *testi
 	}
 	resNetworkSubNet.SetRName("test")
 
-	resSSHKey := sshkey.NewRData(t, "test")
 	resServer := &server.RData{
 		Name:  "lb-server-target",
 		Type:  teste2e.TestServerType,
@@ -279,7 +283,7 @@ func TestAccLoadBalancerTargetResource_LabelSelectorTarget_UsePrivateIP(t *testi
 		Labels: map[string]string{
 			"tf-test": fmt.Sprintf("tf-test-%d", tmplMan.RandInt),
 		},
-		SSHKeys: []string{resSSHKey.TFID() + ".id"},
+		SSHKeys: []string{sks.SSHKeyA.TFID() + ".id"},
 	}
 	resServer.SetRName("test")
 
@@ -332,7 +336,7 @@ func TestAccLoadBalancerTargetResource_LabelSelectorTarget_UsePrivateIP(t *testi
 				Config: tmplMan.Render(t,
 					"testdata/r/hcloud_network", resNetwork,
 					"testdata/r/hcloud_network_subnet", resNetworkSubNet,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_server", resServer,
 					"testdata/r/hcloud_server_network", resServerNetwork,
 					"testdata/r/hcloud_load_balancer", resLoadBalancer,

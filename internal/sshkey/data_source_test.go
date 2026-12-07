@@ -23,30 +23,30 @@ func TestAccSSHKeyDataSource(t *testing.T) {
 
 	var hcSSHKey hcloud.SSHKey
 
-	ssks := sshkey.NewBlueprint(t)
+	sks := sshkey.NewBlueprint(t)
 
 	byName := &sshkey.DData{
-		SSHKeyName: ssks.SSHKeyA.TFID() + ".name",
+		SSHKeyName: sks.SSHKeyA.TFID() + ".name",
 	}
 	byName.SetRName("by_name")
 
 	byID := &sshkey.DData{
-		SSHKeyID: ssks.SSHKeyA.TFID() + ".id",
+		SSHKeyID: sks.SSHKeyA.TFID() + ".id",
 	}
 	byID.SetRName("by_id")
 
 	byLabel := &sshkey.DData{
-		LabelSelector: fmt.Sprintf("key=${%s.labels[\"key\"]}", ssks.SSHKeyA.TFID()),
+		LabelSelector: fmt.Sprintf("key=${%s.labels[\"key\"]}", sks.SSHKeyA.TFID()),
 	}
 	byLabel.SetRName("by_label")
 
 	configStateChecks := func(tfID string) []statecheck.StateCheck {
 		return []statecheck.StateCheck{
 			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("id"), testsupport.Int64ExactFromFunc(func() int64 { return hcSSHKey.ID })),
-			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("name"), knownvalue.StringExact(ssks.SSHKeyA.Name)),
-			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("public_key"), knownvalue.StringExact(ssks.SSHKeyA.PublicKey)),
-			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("fingerprint"), knownvalue.StringExact(ssks.SSHKeyA.FingerPrint)),
-			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("labels"), knownvalue.MapExact(map[string]knownvalue.Check{"key": knownvalue.StringExact(ssks.SSHKeyA.Labels["key"])})),
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("name"), knownvalue.StringExact(sks.SSHKeyA.Name)),
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("public_key"), knownvalue.StringExact(sks.SSHKeyA.PublicKey)),
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("fingerprint"), knownvalue.StringExact(sks.SSHKeyA.FingerPrint)),
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("labels"), knownvalue.MapExact(map[string]knownvalue.Check{"key": knownvalue.StringExact(sks.SSHKeyA.Labels["key"])})),
 		}
 	}
 
@@ -57,15 +57,15 @@ func TestAccSSHKeyDataSource(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", ssks.SSHKeyA,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 				),
 				Check: resource.ComposeTestCheckFunc(
-					testsupport.CheckAPIResourcePresent(ssks.SSHKeyA.TFID(), testsupport.CopyAPIResource(&hcSSHKey, sshkey.GetAPIResource())),
+					testsupport.CheckAPIResourcePresent(sks.SSHKeyA.TFID(), testsupport.CopyAPIResource(&hcSSHKey, sshkey.GetAPIResource())),
 				),
 			},
 			{
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", ssks.SSHKeyA,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/d/hcloud_ssh_key", byName,
 					"testdata/d/hcloud_ssh_key", byID,
 					"testdata/d/hcloud_ssh_key", byLabel,

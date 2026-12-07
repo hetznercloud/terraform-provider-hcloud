@@ -61,12 +61,13 @@ func TestAccRDNSResource_Server(t *testing.T) {
 
 	var hcServer hcloud.Server
 
-	resSSHKey := sshkey.NewRData(t, "main")
+	sks := sshkey.NewBlueprint(t)
+
 	resServer := &server.RData{
 		Name:    randutil.GenerateID(),
 		Type:    teste2e.TestServerType,
 		Image:   teste2e.TestImage,
-		SSHKeys: []string{resSSHKey.TFID() + ".id"},
+		SSHKeys: []string{sks.SSHKeyA.TFID() + ".id"},
 	}
 	resServer.SetRName("main")
 
@@ -97,7 +98,7 @@ func TestAccRDNSResource_Server(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_server", resServer,
 					"testdata/r/hcloud_rdns", resA1,
 					"testdata/r/hcloud_rdns", resB1,
@@ -110,7 +111,7 @@ func TestAccRDNSResource_Server(t *testing.T) {
 			},
 			{
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_server", resServer,
 					"testdata/r/hcloud_rdns", resA2,
 					"testdata/r/hcloud_rdns", resB2,
@@ -145,12 +146,13 @@ func TestAccRDNSResource_Server(t *testing.T) {
 func TestAccRDNSResource_Server_UpgradePluginFramework(t *testing.T) {
 	tmplMan := testtemplate.Manager{}
 
-	resSSHKey := sshkey.NewRData(t, "main")
+	sks := sshkey.NewBlueprint(t)
+
 	resServer := &server.RData{
 		Name:    randutil.GenerateID(),
 		Type:    teste2e.TestServerType,
 		Image:   teste2e.TestImage,
-		SSHKeys: []string{resSSHKey.TFID() + ".id"},
+		SSHKeys: []string{sks.SSHKeyA.TFID() + ".id"},
 	}
 	resServer.SetRName("main")
 
@@ -172,7 +174,7 @@ func TestAccRDNSResource_Server_UpgradePluginFramework(t *testing.T) {
 					},
 				},
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_server", resServer,
 					"testdata/r/hcloud_rdns", res,
 				),
@@ -180,7 +182,7 @@ func TestAccRDNSResource_Server_UpgradePluginFramework(t *testing.T) {
 			{
 				ProtoV6ProviderFactories: testmux.ProtoV6ProviderFactories(),
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_ssh_key", resSSHKey,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_server", resServer,
 					"testdata/r/hcloud_rdns", res,
 				),
