@@ -24,7 +24,6 @@ const ResourceType = "hcloud_floating_ip"
 
 var _ resource.Resource = (*Resource)(nil)
 var _ resource.ResourceWithConfigure = (*Resource)(nil)
-
 var _ resource.ResourceWithModifyPlan = (*Resource)(nil)
 var _ resource.ResourceWithImportState = (*Resource)(nil)
 
@@ -99,7 +98,7 @@ See the [Floating IP API documentation](https://docs.hetzner.cloud/reference/clo
 		},
 		"labels": resourceutil.LabelsSchema(),
 		"delete_protection": schema.BoolAttribute{
-			MarkdownDescription: " Whether delete protection is enabled.",
+			MarkdownDescription: "Whether delete protection is enabled.",
 			Optional:            true,
 			Computed:            true,
 			Default:             booldefault.StaticBool(false),
@@ -119,7 +118,7 @@ See the [Floating IP API documentation](https://docs.hetzner.cloud/reference/clo
 			},
 		},
 		"server_id": schema.Int64Attribute{
-			MarkdownDescription: "ID of the Server the Floating IP should be assigned to. Optional if `home_location` attribute is passed.",
+			MarkdownDescription: "ID of the Server the Floating IP should be assigned to. Optional if the `home_location` attribute is passed.",
 			Optional:            true,
 			Computed:            true,
 		},
