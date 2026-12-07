@@ -182,15 +182,8 @@ func (r *Resource) Delete(ctx context.Context, req resource.DeleteRequest, resp 
 		return
 	}
 
-	floatingIP, _, err := r.client.FloatingIP.GetByID(ctx, data.FloatingIPID.ValueInt64())
-	if err != nil {
-		resp.Diagnostics.Append(hcloudutil.APIErrorDiagnostics(err)...)
-		return
-	}
-	if floatingIP == nil {
-		resp.State.RemoveResource(ctx)
-		return
-	}
+	floatingIP := &hcloud.FloatingIP{ID: data.FloatingIPID.ValueInt64()}
+
 	if floatingIP.Server != nil {
 		action, _, err := r.client.FloatingIP.Unassign(ctx, floatingIP)
 		if err != nil {
