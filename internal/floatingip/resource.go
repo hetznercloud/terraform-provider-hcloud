@@ -333,7 +333,15 @@ func (r *Resource) Delete(ctx context.Context, req resource.DeleteRequest, resp 
 		return
 	}
 
-	floatingIP := &hcloud.FloatingIP{ID: data.ID.ValueInt64()}
+	floatingIP, _, err := r.client.FloatingIP.GetByID(ctx, data.ID.ValueInt64())
+	if err != nil {
+		resp.Diagnostics.Append(hcloudutil.APIErrorDiagnostics(err)...)
+		return
+	}
+	if floatingIP == nil {
+		// Floating IP was already deleted
+		return
+	}
 
 	// Unassign Floating IP before deletion
 	if floatingIP.Server != nil {
@@ -354,7 +362,7 @@ func (r *Resource) Delete(ctx context.Context, req resource.DeleteRequest, resp 
 		}
 	}
 
-	_, err := r.client.FloatingIP.Delete(ctx, floatingIP)
+	_, err = r.client.FloatingIP.Delete(ctx, floatingIP)
 	if err != nil {
 		if hcloud.IsError(err, hcloud.ErrorCodeNotFound) {
 			// Floating IP was already deleted
