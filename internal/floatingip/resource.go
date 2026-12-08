@@ -215,6 +215,8 @@ func (r *Resource) Create(ctx context.Context, req resource.CreateRequest, resp 
 	if resp.Diagnostics.HasError() {
 		return
 	}
+
+	// Keep a configured `server_id = 0` since the API returns no server when none is assigned.
 	data.ServerID = serverIDFromAPI(prior, in)
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
@@ -245,6 +247,8 @@ func (r *Resource) Read(ctx context.Context, req resource.ReadRequest, resp *res
 	if resp.Diagnostics.HasError() {
 		return
 	}
+
+	// Keep a configured `server_id = 0` since the API returns no server when none is assigned.
 	data.ServerID = serverIDFromAPI(prior, in)
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
@@ -337,6 +341,8 @@ func (r *Resource) Update(ctx context.Context, req resource.UpdateRequest, resp 
 	if resp.Diagnostics.HasError() {
 		return
 	}
+
+	// Keep a configured `server_id = 0` since the API returns no server when none is assigned.
 	data.ServerID = serverIDFromAPI(plan.ServerID, in)
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
