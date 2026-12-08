@@ -4,6 +4,7 @@ import (
 	"context"
 	"strconv"
 
+	"github.com/hashicorp/terraform-plugin-framework-validators/resourcevalidator"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -24,7 +25,7 @@ const ResourceType = "hcloud_floating_ip"
 
 var _ resource.Resource = (*Resource)(nil)
 var _ resource.ResourceWithConfigure = (*Resource)(nil)
-var _ resource.ResourceWithModifyPlan = (*Resource)(nil)
+var _ resource.ResourceWithConfigValidators = (*Resource)(nil)
 var _ resource.ResourceWithImportState = (*Resource)(nil)
 
 type Resource struct {
@@ -46,6 +47,15 @@ func (r *Resource) Configure(_ context.Context, req resource.ConfigureRequest, r
 	resp.Diagnostics.Append(newDiags...)
 	if resp.Diagnostics.HasError() {
 		return
+	}
+}
+
+func (d *Resource) ConfigValidators(_ context.Context) []resource.ConfigValidator {
+	return []resource.ConfigValidator{
+		resourcevalidator.AtLeastOneOf(
+			path.MatchRoot("server_id"),
+			path.MatchRoot("home_location"),
+		),
 	}
 }
 
@@ -382,25 +392,6 @@ func (r *Resource) ImportState(ctx context.Context, req resource.ImportStateRequ
 	}
 
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), id)...)
-}
-
-func (r *Resource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
-	if !req.State.Raw.IsNull() || req.Plan.Raw.IsNull() {
-		return
-	}
-
-	var homeLocation types.String
-	var serverID types.Int64
-	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("home_location"), &homeLocation)...)
-	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("server_id"), &serverID)...)
-
-	hasNoServer := serverID.IsNull() || (!serverID.IsUnknown() && serverID.ValueInt64() == 0)
-	if homeLocation.IsNull() && hasNoServer {
-		resp.Diagnostics.AddError(
-			"Missing location",
-			"Either home_location or server_id must be set when creating a Floating IP.",
-		)
-	}
 }
 
 // serverIDFromAPI returns the server_id to store in state. The API reports an
