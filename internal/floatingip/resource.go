@@ -303,11 +303,9 @@ func (r *Resource) Update(ctx context.Context, req resource.UpdateRequest, resp 
 			return
 		}
 
-		if action != nil {
-			resp.Diagnostics.Append(hcloudutil.SettleActions(ctx, &r.client.Action, action)...)
-			if resp.Diagnostics.HasError() {
-				return
-			}
+		resp.Diagnostics.Append(hcloudutil.SettleActions(ctx, &r.client.Action, action)...)
+		if resp.Diagnostics.HasError() {
+			return
 		}
 	}
 
