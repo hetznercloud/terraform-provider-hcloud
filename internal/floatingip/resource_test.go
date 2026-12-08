@@ -207,15 +207,18 @@ func TestAccFloatingIPResource_Server(t *testing.T) {
 	srvs := server.NewBlueprint(t).WithSSHKeys(sks)
 
 	resA1 := &floatingip.RData{
-		Name:     "floating-ipv6",
-		Type:     "ipv6",
-		ServerID: srvs.ServerA.TFID() + ".id",
+		Name: "floating-ipv6",
+		Type: "ipv6",
+		// Create with both server_id and home_location
+		HomeLocationName: teste2e.TestLocationName,
+		ServerID:         srvs.ServerA.TFID() + ".id",
 	}
 	resA1.SetRName("ipv6")
 
 	resB1 := &floatingip.RData{
-		Name:     "floating-ipv4",
-		Type:     "ipv4",
+		Name: "floating-ipv4",
+		Type: "ipv4",
+		// Create with server_id only (without home_location)
 		ServerID: srvs.ServerA.TFID() + ".id",
 	}
 	resB1.SetRName("ipv4")
@@ -226,6 +229,7 @@ func TestAccFloatingIPResource_Server(t *testing.T) {
 
 	resB3 := testtemplate.DeepCopy(t, resB1)
 	resB3.ServerID = srvs.ServerB.TFID() + ".id"
+	resB3.HomeLocationName = teste2e.TestLocationName
 
 	// Set Server ID to 0 (should cause unassign)
 	resA4 := testtemplate.DeepCopy(t, resA3)
