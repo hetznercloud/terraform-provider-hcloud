@@ -15,7 +15,7 @@ resource "hcloud_volume" "{{ .RName }}" {
   labels = {{ .Labels | toPrettyJson }}
   {{- end }}
 
-  {{- if .DeleteProtection }}
-  delete_protection = {{ .DeleteProtection }}
-  {{ end }}
+{{- if .Raw }}
+{{ .Raw | indent 2 }}
+{{- end }}
 }

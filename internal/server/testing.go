@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/hetznercloud/hcloud-go/v2/hcloud"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/sshkey"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/teste2e"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/testsupport"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/testtemplate"
@@ -163,6 +164,13 @@ func NewBlueprint(t *testing.T) *Blueprint {
 		Image:        teste2e.TestImage,
 	}
 	b.ServerB.SetRName("b")
+
+	return b
+}
+
+func (b *Blueprint) WithSSHKeys(sks *sshkey.Blueprint) *Blueprint {
+	b.ServerA.SSHKeys = []string{sks.SSHKeyA.TFID() + ".id"}
+	b.ServerB.SSHKeys = []string{sks.SSHKeyA.TFID() + ".id"}
 
 	return b
 }
