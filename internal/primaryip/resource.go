@@ -123,7 +123,7 @@ See our [deprecation](https://docs.hetzner.cloud/changelog#2025-12-16-phasing-ou
 		},
 		"labels": resourceutil.LabelsSchema(),
 		"delete_protection": schema.BoolAttribute{
-			MarkdownDescription: " Whether delete protection is enabled.",
+			MarkdownDescription: "Whether delete protection is enabled.",
 			Optional:            true,
 			Computed:            true,
 			Default:             booldefault.StaticBool(false),
