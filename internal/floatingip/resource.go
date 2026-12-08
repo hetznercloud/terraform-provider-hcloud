@@ -122,6 +122,10 @@ See the [Floating IP API documentation](https://docs.hetzner.cloud/reference/clo
 		"server_id": schema.Int64Attribute{
 			MarkdownDescription: "ID of the Server the Floating IP should be assigned to. Optional if the `home_location` attribute is passed.",
 			Optional:            true,
+			Computed:            true,
+			PlanModifiers: []planmodifier.Int64{
+				int64planmodifier.UseStateForUnknown(),
+			},
 			Validators: []validator.Int64{
 				validateutil.IsZeroDeprecated(
 					"Using 0 to unassign the Floating IP is deprecated and will be removed in the next major release. " +
