@@ -13,14 +13,12 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/hetznercloud/hcloud-go/v2/hcloud"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/util"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/util/hcloudutil"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/util/resourceutil"
-	"github.com/hetznercloud/terraform-provider-hcloud/internal/util/validateutil"
 )
 
 const ResourceType = "hcloud_floating_ip"
@@ -124,9 +122,6 @@ See the [Floating IP API documentation](https://docs.hetzner.cloud/reference/clo
 			MarkdownDescription: "ID of the Server the Floating IP should be assigned to. Optional if the `home_location` attribute is passed.",
 			Optional:            true,
 			Computed:            true,
-			Validators: []validator.Int64{
-				validateutil.IsZeroDeprecated("Using 0 to unassign the Floating IP is deprecated. Set the attribute to null instead."),
-			},
 		},
 	}
 }
