@@ -129,10 +129,7 @@ See the [Floating IP API documentation](https://docs.hetzner.cloud/reference/clo
 				int64planmodifier.UseStateForUnknown(),
 			},
 			Validators: []validator.Int64{
-				validateutil.IsZeroDeprecated(
-					"Using 0 to unassign the Floating IP is deprecated and will be removed in the next major release. " +
-						"Remove the attribute or set it to null instead.",
-				),
+				validateutil.IsZeroDeprecated("Using 0 to unassign the Floating IP is deprecated. Set the attribute to null instead."),
 			},
 		},
 	}
