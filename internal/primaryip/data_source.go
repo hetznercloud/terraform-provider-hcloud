@@ -58,7 +58,7 @@ func getCommonDataSourceSchema(readOnly bool) map[string]schema.Attribute {
 		},
 		"labels": datasourceutil.LabelsSchema(),
 		"delete_protection": schema.BoolAttribute{
-			MarkdownDescription: " Whether delete protection is enabled.",
+			MarkdownDescription: "Whether delete protection is enabled.",
 			Computed:            true,
 		},
 		"ip_address": schema.StringAttribute{
