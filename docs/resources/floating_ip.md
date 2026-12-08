@@ -47,7 +47,7 @@ resource "hcloud_floating_ip" "main" {
 - `home_location` (String) Name of the Location for the Floating IP (routing is optimized for that location). Optional if `server_id` attribute is passed. See the [Hetzner Docs](https://docs.hetzner.com/cloud/general/locations/#what-locations-are-there) for more details about locations.
 - `labels` (Map of String) User-defined [labels](https://docs.hetzner.cloud/reference/cloud#labels) (key-value pairs) for the resource.
 - `name` (String) Name of the Floating IP.
-- `server_id` (Number) ID of the Server the Floating IP should be assigned to. Optional if `home_location` attribute is passed.
+- `server_id` (Number) ID of the Server the Floating IP should be assigned to. Optional if the `home_location` attribute is passed.
 
 ### Read-Only
 
