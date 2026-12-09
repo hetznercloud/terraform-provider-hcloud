@@ -156,11 +156,8 @@ func (r *Resource) Create(ctx context.Context, req resource.CreateRequest, resp 
 	if !data.HomeLocation.IsUnknown() && !data.HomeLocation.IsNull() {
 		opts.HomeLocation = &hcloud.Location{Name: data.HomeLocation.ValueString()}
 	}
-	if !data.ServerID.IsUnknown() && !data.ServerID.IsNull() {
+	if !data.ServerID.IsUnknown() && !data.ServerID.IsNull() && data.ServerID.ValueInt64() != 0 {
 		opts.Server = &hcloud.Server{ID: data.ServerID.ValueInt64()}
-	}
-	if isZero(data.ServerID) {
-		opts.Server = nil
 	}
 
 	resp.Diagnostics.Append(hcloudutil.TerraformLabelsToHCloud(ctx, data.Labels, &opts.Labels)...)
@@ -282,21 +279,15 @@ func (r *Resource) Update(ctx context.Context, req resource.UpdateRequest, resp 
 
 	// Action: Server ID
 	if !plan.ServerID.IsUnknown() && !plan.ServerID.Equal(data.ServerID) {
-		serverID := plan.ServerID
-
-		if isZero(serverID) {
-			serverID = types.Int64Null()
-		}
-
 		var action *hcloud.Action
 		var err error
 
-		switch {
-		case !serverID.IsNull():
-			action, _, err = r.client.FloatingIP.Assign(ctx, floatingIP, &hcloud.Server{ID: serverID.ValueInt64()})
-		case !data.ServerID.IsNull() && data.ServerID.ValueInt64() != 0:
+		if plan.ServerID.ValueInt64() == 0 {
 			action, _, err = r.client.FloatingIP.Unassign(ctx, floatingIP)
+		} else {
+			action, _, err = r.client.FloatingIP.Assign(ctx, floatingIP, &hcloud.Server{ID: plan.ServerID.ValueInt64()})
 		}
+
 		if err != nil {
 			resp.Diagnostics.Append(hcloudutil.APIErrorDiagnostics(err)...)
 			return
@@ -411,14 +402,9 @@ func serverIDFromAPI(prior types.Int64, in *hcloud.FloatingIP) types.Int64 {
 	}
 
 	// Keep the configured 0 in the state, so `server_id = 0` does not produce a diff.
-	if isZero(prior) {
+	if !prior.IsUnknown() && !prior.IsNull() && prior.ValueInt64() == 0 {
 		return types.Int64Value(0)
 	}
 
 	return types.Int64Null()
-}
-
-// isZero reports whether the deprecated 0 value is used to unassign the Floating IP.
-func isZero(val types.Int64) bool {
-	return !val.IsUnknown() && !val.IsNull() && val.ValueInt64() == 0
 }
