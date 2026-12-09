@@ -15,6 +15,7 @@ import (
 	"github.com/hetznercloud/hcloud-go/v2/hcloud"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/network"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/server"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/sshkey"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/teste2e"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/testmux"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/testsupport"
@@ -29,8 +30,9 @@ func TestAccServerNetworkResource_NetworkID(t *testing.T) {
 		hcServer  hcloud.Server
 	)
 
+	sks := sshkey.NewBlueprint(t)
+	srvs := server.NewBlueprint(t).WithSSHKeys(sks)
 	ntws := network.NewBlueprint(t)
-	srvs := server.NewBlueprint(t)
 
 	res1 := &server.RDataNetwork{
 		Name:      "attachment",
@@ -73,6 +75,7 @@ func TestAccServerNetworkResource_NetworkID(t *testing.T) {
 					"testdata/r/hcloud_network", ntws.NetworkA,
 					"testdata/r/hcloud_network_subnet", ntws.SubnetA1,
 					"testdata/r/hcloud_network_subnet", ntws.SubnetA2,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_server", srvs.ServerA,
 					"testdata/r/hcloud_server_network", res1,
 				),
@@ -104,6 +107,7 @@ func TestAccServerNetworkResource_NetworkID(t *testing.T) {
 					"testdata/r/hcloud_network", ntws.NetworkA,
 					"testdata/r/hcloud_network_subnet", ntws.SubnetA1,
 					"testdata/r/hcloud_network_subnet", ntws.SubnetA2,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_server", srvs.ServerA,
 					"testdata/r/hcloud_server_network", res2,
 				),
@@ -132,6 +136,7 @@ func TestAccServerNetworkResource_NetworkID(t *testing.T) {
 					"testdata/r/hcloud_network", ntws.NetworkA,
 					"testdata/r/hcloud_network_subnet", ntws.SubnetA1,
 					"testdata/r/hcloud_network_subnet", ntws.SubnetA2,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_server", srvs.ServerA,
 					"testdata/r/hcloud_server_network", res3,
 				),
@@ -177,8 +182,9 @@ func TestAccServerNetworkResource_SubnetID(t *testing.T) {
 		hcServer  hcloud.Server
 	)
 
+	sks := sshkey.NewBlueprint(t)
+	srvs := server.NewBlueprint(t).WithSSHKeys(sks)
 	ntws := network.NewBlueprint(t)
-	srvs := server.NewBlueprint(t)
 
 	res1 := &server.RDataNetwork{
 		Name:     "attachment",
@@ -205,6 +211,7 @@ func TestAccServerNetworkResource_SubnetID(t *testing.T) {
 					"testdata/r/hcloud_network", ntws.NetworkA,
 					"testdata/r/hcloud_network_subnet", ntws.SubnetA1,
 					"testdata/r/hcloud_network_subnet", ntws.SubnetA2,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_server", srvs.ServerA,
 					"testdata/r/hcloud_server_network", res1,
 				),
@@ -227,6 +234,7 @@ func TestAccServerNetworkResource_SubnetID(t *testing.T) {
 					"testdata/r/hcloud_network", ntws.NetworkA,
 					"testdata/r/hcloud_network_subnet", ntws.SubnetA1,
 					"testdata/r/hcloud_network_subnet", ntws.SubnetA2,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_server", srvs.ServerA,
 					"testdata/r/hcloud_server_network", res2,
 				),

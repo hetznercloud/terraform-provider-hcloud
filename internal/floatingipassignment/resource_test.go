@@ -12,6 +12,7 @@ import (
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/floatingip"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/floatingipassignment"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/server"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/sshkey"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/teste2e"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/testmux"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/testsupport"
@@ -26,7 +27,8 @@ func TestAccFloatingIPResourceAssignment(t *testing.T) {
 	var hcServerA hcloud.Server
 	var hcServerB hcloud.Server
 
-	srvs := server.NewBlueprint(t)
+	sks := sshkey.NewBlueprint(t)
+	srvs := server.NewBlueprint(t).WithSSHKeys(sks)
 
 	resFloatingIPA := &floatingip.RData{
 		Name:             "floating-ipv6",
@@ -67,6 +69,7 @@ func TestAccFloatingIPResourceAssignment(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: tmplMan.Render(t,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_server", srvs.ServerA,
 					"testdata/r/hcloud_server", srvs.ServerB,
 					"testdata/r/hcloud_floating_ip", resFloatingIPA,
@@ -101,6 +104,7 @@ func TestAccFloatingIPResourceAssignment(t *testing.T) {
 			},
 			{
 				Config: tmplMan.Render(t,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_server", srvs.ServerA,
 					"testdata/r/hcloud_server", srvs.ServerB,
 					"testdata/r/hcloud_floating_ip", resFloatingIPA,

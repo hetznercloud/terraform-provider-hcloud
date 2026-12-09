@@ -16,6 +16,7 @@ import (
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/image"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/server"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/snapshot"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/sshkey"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/teste2e"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/testmux"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/testsupport"
@@ -123,7 +124,8 @@ func TestAccImageDataSource_Snapshot(t *testing.T) {
 
 	var hcImage hcloud.Image
 
-	srvs := server.NewBlueprint(t)
+	sks := sshkey.NewBlueprint(t)
+	srvs := server.NewBlueprint(t).WithSSHKeys(sks)
 
 	snapshotRes := &snapshot.RData{
 		ServerID:    srvs.ServerA.TFID() + ".id",
@@ -148,6 +150,7 @@ func TestAccImageDataSource_Snapshot(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: tmplMan.Render(t,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
 					"testdata/r/hcloud_server", srvs.ServerA,
 					"testdata/r/hcloud_snapshot", snapshotRes,
 					"testdata/d/hcloud_image", byLabel,
