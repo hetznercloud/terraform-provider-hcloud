@@ -44,8 +44,8 @@ jobs:
   e2e:
     if: >
       github.event_name == 'push' ||
-      github.event_name == 'workflow_dispatch' ||
-      github.event.pull_request.draft == false
+      github.event_name == 'pull_request' ||
+      github.event_name == 'workflow_dispatch'
     needs: [unit]
     runs-on: ubuntu-latest
 
@@ -101,7 +101,13 @@ jobs:
           echo TF_ACC_TERRAFORM_PATH="$(which tofu)" >> $GITHUB_ENV
           echo TF_ACC_PROVIDER_HOST="registry.opentofu.org" >> $GITHUB_ENV
 
-      - run: go test -v -timeout=30m -parallel=8 -coverprofile=coverage.txt -coverpkg=./... ./...
+      - if: github.event.pull_request.draft == true
+        run: tools/ci-test-changed-only.sh >> "$GITHUB_ENV"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_PR_NUMBER: ${{ github.event.pull_request.number }}
+
+      - run: make testacc
         env:
           TF_ACC: 1
           TF_ACC_PROVIDER_NAMESPACE: hetznercloud
