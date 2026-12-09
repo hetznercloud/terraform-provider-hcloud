@@ -19,6 +19,8 @@ import (
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/util/merge"
 )
 
+// ok
+
 const (
 	// DataSourceType is the type name of the Hetzner Cloud load balancer type datasource.
 	DataSourceType = "hcloud_load_balancer_type"

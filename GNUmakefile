@@ -15,9 +15,9 @@ generate:
 TEST_ARGS ?= ./...
 
 test:
-	go test -v -cover -timeout=30s -parallel=8 $(TEST_ARGS)
+	go test -v -timeout=30s -parallel=8 -cover $(TEST_ARGS)
 
 testacc:
-	TF_ACC=1 go test -v -cover -timeout=30m -parallel=8 $(TEST_ARGS)
+	TF_ACC=1 go test -v -timeout=30m -parallel=8 -cover -coverprofile=coverage.txt -coverpkg=./... $(TEST_ARGS)
 
 .PHONY: build install lint generate test testacc
