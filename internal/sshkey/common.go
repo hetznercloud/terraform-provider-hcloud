@@ -8,6 +8,7 @@ import (
 
 	"github.com/hetznercloud/hcloud-go/v2/hcloud"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/util/resourceutil"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/util/typeutil"
 )
 
 type resourceData struct {
@@ -22,7 +23,7 @@ func populateResourceData(ctx context.Context, data *resourceData, in *hcloud.SS
 	var diags diag.Diagnostics
 	var newDiags diag.Diagnostics
 
-	data.ID = resourceutil.IDStringValue(in.ID)
+	data.ID = typeutil.IDStringValue(in.ID)
 	data.Name = types.StringValue(in.Name)
 	data.Fingerprint = types.StringValue(in.Fingerprint)
 	data.PublicKey = types.StringValue(in.PublicKey)

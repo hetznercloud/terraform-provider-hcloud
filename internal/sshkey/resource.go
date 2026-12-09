@@ -13,6 +13,7 @@ import (
 	"github.com/hetznercloud/hcloud-go/v2/hcloud"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/util/hcloudutil"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/util/resourceutil"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/util/typeutil"
 )
 
 // ResourceType is the type name of the Hetzner Cloud SSH Key resource.
@@ -124,7 +125,7 @@ func (r *resourceImpl) Read(ctx context.Context, req resource.ReadRequest, resp 
 		return
 	}
 
-	id, newDiags := resourceutil.ParseID(data.ID)
+	id, newDiags := typeutil.ParseID(data.ID)
 	resp.Diagnostics.Append(newDiags...)
 	if resp.Diagnostics.HasError() {
 		return
@@ -172,7 +173,7 @@ func (r *resourceImpl) Update(ctx context.Context, req resource.UpdateRequest, r
 		return
 	}
 
-	id, newDiags := resourceutil.ParseID(data.ID)
+	id, newDiags := typeutil.ParseID(data.ID)
 	resp.Diagnostics.Append(newDiags...)
 	if resp.Diagnostics.HasError() {
 		return
@@ -200,7 +201,7 @@ func (r *resourceImpl) Delete(ctx context.Context, req resource.DeleteRequest, r
 		return
 	}
 
-	id, newDiags := resourceutil.ParseID(data.ID)
+	id, newDiags := typeutil.ParseID(data.ID)
 	resp.Diagnostics.Append(newDiags...)
 	if resp.Diagnostics.HasError() {
 		return
