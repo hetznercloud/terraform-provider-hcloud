@@ -1,4 +1,4 @@
-package resourceutil
+package typeutil
 
 import (
 	"fmt"
