@@ -27,7 +27,7 @@ func TestAccVolumeDataSource(t *testing.T) {
 	var hcVolume hcloud.Volume
 
 	res := &volume.RData{
-		Name:         "volume",
+		Name:         "volume-" + randutil.GenerateID(),
 		Size:         10,
 		LocationName: teste2e.TestLocationName,
 		Labels:       map[string]string{"key": randutil.GenerateID()},
@@ -52,7 +52,7 @@ func TestAccVolumeDataSource(t *testing.T) {
 	configStateChecks := func(tfID string) []statecheck.StateCheck {
 		return []statecheck.StateCheck{
 			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("id"), testsupport.Int64ExactFromFunc(func() int64 { return hcVolume.ID })),
-			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("name"), knownvalue.StringExact(fmt.Sprintf("%s--%d", res.Name, tmplMan.RandInt))),
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("name"), knownvalue.StringExact(res.Name)),
 			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("size"), knownvalue.Int64Exact(10)),
 			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("location"), knownvalue.StringExact(teste2e.TestLocationName)),
 			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("labels"), knownvalue.MapExact(map[string]knownvalue.Check{"key": knownvalue.StringExact(res.Labels["key"])})),

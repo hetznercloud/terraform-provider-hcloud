@@ -10,6 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
 
 	"github.com/hetznercloud/hcloud-go/v2/hcloud"
+	"github.com/hetznercloud/hcloud-go/v2/hcloud/exp/kit/randutil"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/server"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/sshkey"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/teste2e"
@@ -31,7 +32,7 @@ func TestAccVolumeAttachmentResource(t *testing.T) {
 	srvs := server.NewBlueprint(t).WithSSHKeys(sks)
 
 	resVolume := &volume.RData{
-		Name:         "volume",
+		Name:         "volume-" + randutil.GenerateID(),
 		Size:         10,
 		LocationName: teste2e.TestLocationName,
 	}
@@ -116,7 +117,7 @@ func TestAccVolumeAttachmentResource_UpgradePluginFramework(t *testing.T) {
 	srvs := server.NewBlueprint(t).WithSSHKeys(sks)
 
 	resVolume := &volume.RData{
-		Name:         "volume",
+		Name:         "volume-" + randutil.GenerateID(),
 		Size:         10,
 		LocationName: teste2e.TestLocationName,
 		// Labels will default {} after the upgrade, this is a workaround to make the tests pass
