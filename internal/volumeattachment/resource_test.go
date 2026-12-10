@@ -108,3 +108,62 @@ func TestAccVolumeAttachmentResource(t *testing.T) {
 		},
 	})
 }
+
+func TestAccVolumeAttachmentResource_UpgradePluginFramework(t *testing.T) {
+	tmplMan := testtemplate.Manager{}
+
+	sks := sshkey.NewBlueprint(t)
+	srvs := server.NewBlueprint(t).WithSSHKeys(sks)
+
+	resVolume := &volume.RData{
+		Name:         "volume",
+		Size:         10,
+		LocationName: teste2e.TestLocationName,
+		// Labels will default {} after the upgrade, this is a workaround to make the tests pass
+		Labels: map[string]string{"key": "value"},
+	}
+	resVolume.SetRName("volume")
+
+	res := &volumeattachment.RData{
+		VolumeID:  resVolume.TFID() + ".id",
+		ServerID:  srvs.ServerA.TFID() + ".id",
+		Automount: new(true),
+	}
+	res.SetRName("main")
+
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck: teste2e.PreCheck(t),
+		CheckDestroy: resource.ComposeTestCheckFunc(
+			testsupport.CheckAPIResourceAllAbsent(volume.ResourceType, volume.GetAPIResource()),
+			testsupport.CheckAPIResourceAllAbsent(server.ResourceType, server.GetAPIResource()),
+		),
+		Steps: []resource.TestStep{
+			{
+				ExternalProviders: map[string]resource.ExternalProvider{
+					"hcloud": {
+						VersionConstraint: "1.71.0",
+						Source:            "hetznercloud/hcloud",
+					},
+				},
+				Config: tmplMan.Render(t,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
+					"testdata/r/hcloud_server", srvs.ServerA,
+					"testdata/r/hcloud_volume", resVolume,
+					"testdata/r/hcloud_volume_attachment", res,
+					"testdata/r/terraform_data_resource", res,
+				),
+			},
+			{
+				ProtoV6ProviderFactories: testmux.ProtoV6ProviderFactories(),
+				Config: tmplMan.Render(t,
+					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
+					"testdata/r/hcloud_server", srvs.ServerA,
+					"testdata/r/hcloud_volume", resVolume,
+					"testdata/r/hcloud_volume_attachment", res,
+					"testdata/r/terraform_data_resource", res,
+				),
+				PlanOnly: true,
+			},
+		},
+	})
+}
