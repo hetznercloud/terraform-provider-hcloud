@@ -217,8 +217,8 @@ func (r *Resource) Read(ctx context.Context, req resource.ReadRequest, resp *res
 		return
 	}
 
-	id, diags := typeutil.ParseID(data.ID)
-	resp.Diagnostics.Append(diags...)
+	id, newDiags := typeutil.ParseID(data.ID)
+	resp.Diagnostics.Append(newDiags...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -258,8 +258,8 @@ func (r *Resource) Update(ctx context.Context, req resource.UpdateRequest, resp 
 		return
 	}
 
-	id, diags := typeutil.ParseID(data.ID)
-	resp.Diagnostics.Append(diags...)
+	id, newDiags := typeutil.ParseID(data.ID)
+	resp.Diagnostics.Append(newDiags...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -388,8 +388,8 @@ func (r *Resource) Delete(ctx context.Context, req resource.DeleteRequest, resp 
 		return
 	}
 
-	id, diags := typeutil.ParseID(data.ID)
-	resp.Diagnostics.Append(diags...)
+	id, newDiags := typeutil.ParseID(data.ID)
+	resp.Diagnostics.Append(newDiags...)
 	if resp.Diagnostics.HasError() {
 		return
 	}

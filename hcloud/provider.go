@@ -25,7 +25,6 @@ import (
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/server"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/snapshot"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/util/hcloudutil"
-	"github.com/hetznercloud/terraform-provider-hcloud/internal/volumeattachment"
 )
 
 // Build coordinates..
@@ -92,7 +91,6 @@ func Provider() *schema.Provider {
 			networksubnet.ResourceType:       networksubnet.Resource(),
 			server.ResourceType:              server.Resource(),
 			snapshot.ResourceType:            snapshot.Resource(),
-			volumeattachment.ResourceType:    volumeattachment.Resource(),
 			placementgroup.ResourceType:      placementgroup.Resource(),
 		},
 		DataSourcesMap: map[string]*schema.Resource{

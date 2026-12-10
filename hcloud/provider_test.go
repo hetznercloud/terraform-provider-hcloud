@@ -17,7 +17,6 @@ import (
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/placementgroup"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/server"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/snapshot"
-	"github.com/hetznercloud/terraform-provider-hcloud/internal/volumeattachment"
 )
 
 func TestProvider(t *testing.T) {
@@ -42,7 +41,6 @@ func TestProvider_Resources(t *testing.T) {
 		networksubnet.ResourceType,
 		server.ResourceType,
 		snapshot.ResourceType,
-		volumeattachment.ResourceType,
 		placementgroup.ResourceType,
 	}
 

@@ -2,185 +2,203 @@ package volumeattachment
 
 import (
 	"context"
-	"log"
+	"strconv"
 
-	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
-	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/path"
+	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 
 	"github.com/hetznercloud/hcloud-go/v2/hcloud"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/util"
-	"github.com/hetznercloud/terraform-provider-hcloud/internal/util/control"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/util/hcloudutil"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/util/typeutil"
 )
 
-// ResourceType is the type name of the Hetzner Cloud Volume
-// attachment resource.
 const ResourceType = "hcloud_volume_attachment"
 
-// Resource creates a Terraform schema for the
-// hcloud_volume_attachmetn resource.
-func Resource() *schema.Resource {
-	return &schema.Resource{
-		CreateContext: resourceVolumeAttachmentCreate,
-		ReadContext:   resourceVolumeAttachmentRead,
-		DeleteContext: resourceVolumeAttachmentDelete,
-		Importer: &schema.ResourceImporter{
-			StateContext: schema.ImportStatePassthroughContext,
+var _ resource.Resource = (*Resource)(nil)
+var _ resource.ResourceWithConfigure = (*Resource)(nil)
+var _ resource.ResourceWithImportState = (*Resource)(nil)
+
+type Resource struct {
+	client *hcloud.Client
+}
+
+func NewResource() resource.Resource {
+	return &Resource{}
+}
+
+func (r *Resource) Metadata(_ context.Context, _ resource.MetadataRequest, resp *resource.MetadataResponse) {
+	resp.TypeName = ResourceType
+}
+
+func (r *Resource) Configure(_ context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
+	var newDiags diag.Diagnostics
+
+	r.client, newDiags = hcloudutil.ConfigureClient(req.ProviderData)
+	resp.Diagnostics.Append(newDiags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+}
+
+func (r *Resource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
+	resp.Schema.MarkdownDescription = util.MarkdownDescription(`
+Provides a Hetzner Cloud Volume Attachment resource, to attach a Volume to a Server.
+
+See the [Volumes API documentation](https://docs.hetzner.cloud/reference/cloud#tag/volumes) for more details.
+`)
+
+	resp.Schema.Attributes = map[string]schema.Attribute{
+		"id": schema.StringAttribute{
+			MarkdownDescription: "ID of the Volume.",
+			Computed:            true,
+			PlanModifiers: []planmodifier.String{
+				stringplanmodifier.UseStateForUnknown(),
+			},
 		},
-		Schema: map[string]*schema.Schema{
-			"volume_id": {
-				Type:     schema.TypeInt,
-				Required: true,
-				ForceNew: true,
+		"volume_id": schema.Int64Attribute{
+			MarkdownDescription: "ID of the Volume to attach.",
+			Required:            true,
+			PlanModifiers: []planmodifier.Int64{
+				int64planmodifier.RequiresReplace(),
 			},
-			"server_id": {
-				Type:     schema.TypeInt,
-				Required: true,
-				ForceNew: true,
+		},
+		"server_id": schema.Int64Attribute{
+			MarkdownDescription: "ID of the Server to attach the Volume to.",
+			Required:            true,
+			PlanModifiers: []planmodifier.Int64{
+				int64planmodifier.RequiresReplace(),
 			},
-			"automount": {
-				Type:     schema.TypeBool,
-				Optional: true,
-				Computed: true,
-			},
+		},
+		"automount": schema.BoolAttribute{
+			MarkdownDescription: "Whether to auto mount the Volume upon attaching it.",
+			Optional:            true,
 		},
 	}
 }
 
-func resourceVolumeAttachmentCreate(ctx context.Context, d *schema.ResourceData, m any) diag.Diagnostics {
-	var action *hcloud.Action
+func (r *Resource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+	var data model
 
-	c := m.(*hcloud.Client)
+	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 
-	volumeID := d.Get("volume_id")
-	volume := &hcloud.Volume{ID: util.CastInt64(volumeID)}
-
-	serverID := d.Get("server_id")
-
-	server := &hcloud.Server{ID: util.CastInt64(serverID)}
+	volume := &hcloud.Volume{ID: data.VolumeID.ValueInt64()}
 
 	opts := hcloud.VolumeAttachOpts{
-		Server: server,
+		Server: &hcloud.Server{ID: data.ServerID.ValueInt64()},
 	}
-	if automount, ok := d.GetOk("automount"); ok {
-		opts.Automount = new(automount.(bool))
+	if !data.Automount.IsUnknown() {
+		opts.Automount = data.Automount.ValueBoolPointer()
 	}
 
-	err := control.Retry(control.DefaultRetries, func() error {
-		var err error
-
-		action, _, err = c.Volume.AttachWithOpts(ctx, volume, opts)
-		if hcloud.IsError(err, hcloud.ErrorCodeLocked) {
-			return err
-		}
-		return control.AbortRetry(err)
-	})
+	action, _, err := r.client.Volume.AttachWithOpts(ctx, volume, opts)
 	if err != nil {
-		return hcloudutil.ErrorToDiag(err)
-	}
-	// Since a volume can only be attached to one server
-	// we can use the volume id as volume attachment id.
-	d.SetId(util.FormatID(volume.ID))
-
-	if err = c.Action.WaitFor(ctx, action); err != nil {
-		return hcloudutil.ErrorToDiag(err)
+		resp.Diagnostics.Append(hcloudutil.APIErrorDiagnostics(err)...)
+		return
 	}
 
-	return resourceVolumeAttachmentRead(ctx, d, m)
+	// Make sure to save the ID immediately so we can recover if the process stops after
+	// this call. Terraform marks the resource as "tainted", so it can be deleted and no
+	// surprise "duplicate resource" errors happen.
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), typeutil.IDStringValue(volume.ID))...)
+
+	resp.Diagnostics.Append(hcloudutil.SettleActions(ctx, &r.client.Action, action)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	in := &hcloud.Volume{
+		ID:     data.VolumeID.ValueInt64(),
+		Server: &hcloud.Server{ID: data.ServerID.ValueInt64()},
+	}
+
+	resp.Diagnostics.Append(data.FromAPI(ctx, in)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-func resourceVolumeAttachmentRead(ctx context.Context, d *schema.ResourceData, m any) diag.Diagnostics {
-	client := m.(*hcloud.Client)
+func (r *Resource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
+	var data model
 
-	volumeID, err := util.ParseID(d.Id())
+	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	id, newDiags := typeutil.ParseID(data.ID)
+	resp.Diagnostics.Append(newDiags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	in, _, err := r.client.Volume.GetByID(ctx, id)
 	if err != nil {
-		log.Printf("[WARN] Volume ID (%s) not found, removing from state: %v", d.Id(), err)
-		d.SetId("")
-		return nil
+		resp.Diagnostics.Append(hcloudutil.APIErrorDiagnostics(err)...)
+		return
 	}
 
-	// 'volume_id' and 'server_id' is 'Required' and 'TypeInt'
-	// therefore the cast should always work
-	volume, _, err := client.Volume.GetByID(ctx, volumeID)
-	if err != nil {
-		return hcloudutil.ErrorToDiag(err)
-	}
-	if volume == nil {
-		log.Printf("[WARN] Volume ID (%v) not found, removing volume attachment from state", d.Get("volume_id"))
-		d.SetId("")
-		return nil
-	}
-	// check if volume is attached to any server
-	if volume.Server == nil {
-		log.Printf("[WARN] Volume (%v) is not attached to a server, removing volume attachment from state", d.Get("volume_id"))
-		d.SetId("")
-		return nil
+	// The Volume was deleted, or is not attached to any Server
+	if in == nil || in.Server == nil {
+		resp.State.RemoveResource(ctx)
+		return
 	}
 
-	// when importing the resource the server_id is not given
-	// because only the terraform ID (volume ID in this case)
-	// is available, so we need to get the ID from the volume
-	// instead of from the configuration
-	serverID := util.CastInt64(d.Get("server_id"))
-	if serverID == 0 {
-		serverID = volume.Server.ID
+	resp.Diagnostics.Append(data.FromAPI(ctx, in)...)
+	if resp.Diagnostics.HasError() {
+		return
 	}
 
-	server, _, err := client.Server.GetByID(ctx, serverID)
-	if err != nil {
-		return hcloudutil.ErrorToDiag(err)
-	}
-	if server == nil {
-		log.Printf("[WARN] Server ID (%v) not found, removing volume attachment from state", d.Get("server_id"))
-		d.SetId("")
-		return nil
-	}
-
-	d.Set("server_id", volume.Server.ID)
-	d.Set("volume_id", volume.ID)
-	return nil
+	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-func resourceVolumeAttachmentDelete(ctx context.Context, d *schema.ResourceData, m any) diag.Diagnostics {
-	c := m.(*hcloud.Client)
+func (r *Resource) Update(_ context.Context, _ resource.UpdateRequest, _ *resource.UpdateResponse) {
+	// Noop
+}
 
-	volumeID, err := util.ParseID(d.Id())
+func (r *Resource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
+	var data model
+
+	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	volume := &hcloud.Volume{ID: data.VolumeID.ValueInt64()}
+
+	action, _, err := r.client.Volume.Detach(ctx, volume)
 	if err != nil {
-		log.Printf("[WARN] Invalid id (%s), removing from state: %v", d.Id(), err)
-		d.SetId("")
-		return nil
+		if hcloud.IsError(err, hcloud.ErrorCodeNotFound) {
+			// Volume was already deleted
+			return
+		}
+		resp.Diagnostics.Append(hcloudutil.APIErrorDiagnostics(err)...)
+		return
 	}
 
-	volume, _, err := c.Volume.GetByID(ctx, volumeID)
+	resp.Diagnostics.Append(hcloudutil.SettleActions(ctx, &r.client.Action, action)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+}
+
+func (r *Resource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
+	id, err := strconv.ParseInt(req.ID, 10, 64)
 	if err != nil {
-		log.Printf("[WARN] Volume ID (%v) not found, removing volume attachment from state", d.Get("volume_id"))
-		d.SetId("")
-		return nil
+		resp.Diagnostics.Append(util.InvalidImportID("$VOLUME_ID", req.ID))
+		return
 	}
-	if volume == nil {
-		log.Printf("[WARN] Volume ID (%v) not found, removing volume attachment from state", d.Get("volume_id"))
-		d.SetId("")
-		return nil
-	}
-	if volume.Server != nil {
-		var action *hcloud.Action
 
-		err := control.Retry(control.DefaultRetries, func() error {
-			var err error
-
-			action, _, err = c.Volume.Detach(ctx, volume)
-			if hcloud.IsError(err, hcloud.ErrorCodeLocked) {
-				return err
-			}
-			return control.AbortRetry(err)
-		})
-		if err != nil {
-			return hcloudutil.ErrorToDiag(err)
-		}
-
-		if err = c.Action.WaitFor(ctx, action); err != nil {
-			return hcloudutil.ErrorToDiag(err)
-		}
-	}
-	return nil
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), req.ID)...)
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("volume_id"), id)...)
 }
