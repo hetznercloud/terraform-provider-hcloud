@@ -2,7 +2,7 @@
 
 resource "hcloud_volume" "{{ .RName }}" {
   {{/* Required properties */ -}}
-  name               = "{{ .Name }}--{{ .RInt }}"
+  name               = "{{ .Name }}"
   size               =  {{ .Size }}
   {{- if .LocationName }}
   location           =  "{{ .LocationName }}"

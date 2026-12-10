@@ -26,7 +26,7 @@ func TestAccVolumeDataSourceList(t *testing.T) {
 	var hcVolume hcloud.Volume
 
 	res := &volume.RData{
-		Name:         "volume",
+		Name:         "volume-" + randutil.GenerateID(),
 		Size:         10,
 		LocationName: teste2e.TestLocationName,
 		Labels:       map[string]string{"key": randutil.GenerateID()},
@@ -67,7 +67,7 @@ func TestAccVolumeDataSourceList(t *testing.T) {
 				),
 				ConfigStateChecks: []statecheck.StateCheck{
 					statecheck.ExpectKnownValue(byLabel.TFID(), tfjsonpath.New("volumes").AtSliceIndex(0).AtMapKey("id"), testsupport.Int64ExactFromFunc(func() int64 { return hcVolume.ID })),
-					statecheck.ExpectKnownValue(byLabel.TFID(), tfjsonpath.New("volumes").AtSliceIndex(0).AtMapKey("name"), knownvalue.StringExact(fmt.Sprintf("%s--%d", res.Name, tmplMan.RandInt))),
+					statecheck.ExpectKnownValue(byLabel.TFID(), tfjsonpath.New("volumes").AtSliceIndex(0).AtMapKey("name"), knownvalue.StringExact(res.Name)),
 					statecheck.ExpectKnownValue(byLabel.TFID(), tfjsonpath.New("volumes").AtSliceIndex(0).AtMapKey("size"), knownvalue.Int64Exact(10)),
 					statecheck.ExpectKnownValue(byLabel.TFID(), tfjsonpath.New("volumes").AtSliceIndex(0).AtMapKey("location"), knownvalue.StringExact(teste2e.TestLocationName)),
 					statecheck.ExpectKnownValue(byLabel.TFID(), tfjsonpath.New("volumes").AtSliceIndex(0).AtMapKey("labels"), knownvalue.MapExact(map[string]knownvalue.Check{"key": knownvalue.StringExact(res.Labels["key"])})),
