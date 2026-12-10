@@ -22,7 +22,6 @@ import (
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/server"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/snapshot"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/util/hcloudutil"
-	"github.com/hetznercloud/terraform-provider-hcloud/internal/volume"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/volumeattachment"
 )
 
@@ -92,7 +91,6 @@ func Provider() *schema.Provider {
 			network.SubnetResourceType:        network.SubnetResource(),
 			server.ResourceType:               server.Resource(),
 			snapshot.ResourceType:             snapshot.Resource(),
-			volume.ResourceType:               volume.Resource(),
 			volumeattachment.ResourceType:     volumeattachment.Resource(),
 			placementgroup.ResourceType:       placementgroup.Resource(),
 		},
@@ -111,8 +109,6 @@ func Provider() *schema.Provider {
 			placementgroup.DataSourceListType: placementgroup.DataSourceList(),
 			server.DataSourceType:             server.DataSource(),
 			server.DataSourceListType:         server.DataSourceList(),
-			volume.DataSourceType:             volume.DataSource(),
-			volume.DataSourceListType:         volume.DataSourceList(),
 		},
 		ConfigureContextFunc: providerConfigure,
 	}

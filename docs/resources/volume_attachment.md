@@ -11,22 +11,29 @@ Provides a Hetzner Cloud Volume attachment to attach a Volume to a Hetzner Cloud
 ## Example Usage
 
 ```terraform
+resource "hcloud_server" "main" {
+  name        = "server"
+  image       = "debian-13"
+  server_type = "cpx02"
+  location    = "hel1"
+}
+
+resource "hcloud_volume" "main" {
+  name     = "volume"
+  size     = 50
+  location = "hel1"
+
+  format = "ext4"
+
+  labels = {
+    key = "value"
+  }
+}
+
 resource "hcloud_volume_attachment" "main" {
-  volume_id = hcloud_volume.master.id
-  server_id = hcloud_server.node1.id
+  volume_id = hcloud_volume.main.id
+  server_id = hcloud_server.main.id
   automount = true
-}
-
-resource "hcloud_server" "node1" {
-  name        = "node1"
-  image       = "debian-12"
-  server_type = "cx23"
-  location    = "nbg1"
-}
-
-resource "hcloud_volume" "master" {
-  location = "nbg1"
-  size     = 10
 }
 ```
 

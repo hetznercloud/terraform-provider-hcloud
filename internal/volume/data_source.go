@@ -2,213 +2,208 @@ package volume
 
 import (
 	"context"
+	"maps"
 
-	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
-	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-framework-validators/datasourcevalidator"
+	"github.com/hashicorp/terraform-plugin-framework/datasource"
+	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/path"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/hetznercloud/hcloud-go/v2/hcloud"
+	"github.com/hetznercloud/hcloud-go/v2/hcloud/exp/kit/sliceutil"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/util"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/util/datasourceutil"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/util/hcloudutil"
-	"github.com/hetznercloud/terraform-provider-hcloud/internal/util/merge"
 )
 
-const (
-	// DataSourceType is the type name of the Hetzner Cloud Volume data source.
-	DataSourceType = "hcloud_volume"
-
-	// DataSourceListType is the type name to receive a list of Hetzner Cloud Volume data source.
-	DataSourceListType = "hcloud_volumes"
-)
-
-// getCommonDataSchema returns a new common schema used by all volume data sources.
-func getCommonDataSchema() map[string]*schema.Schema {
-	return map[string]*schema.Schema{
-		"id": {
-			Type:     schema.TypeInt,
-			Optional: true,
-			Computed: true,
+func getCommonDataSourceSchema(readOnly bool) map[string]schema.Attribute {
+	return map[string]schema.Attribute{
+		"id": schema.Int64Attribute{
+			MarkdownDescription: "ID of the Volume.",
+			Optional:            !readOnly,
+			Computed:            readOnly,
 		},
-		"name": {
-			Type:     schema.TypeString,
-			Computed: true,
-			Optional: true,
+		"name": schema.StringAttribute{
+			MarkdownDescription: "Name of the Volume.",
+			Optional:            !readOnly,
+			Computed:            readOnly,
 		},
-		"size": {
-			Type:     schema.TypeInt,
-			Computed: true,
+		"size": schema.Int64Attribute{
+			MarkdownDescription: "Size of the Volume (in GB).",
+			Computed:            true,
 		},
-		"labels": {
-			Type:     schema.TypeMap,
-			Computed: true,
+		"location": schema.StringAttribute{
+			MarkdownDescription: "Name of the Location of the Volume.",
+			Computed:            true,
 		},
-		"location": {
-			Type:     schema.TypeString,
-			Optional: true,
-			ForceNew: true,
+		"labels": datasourceutil.LabelsSchema(),
+		"delete_protection": schema.BoolAttribute{
+			MarkdownDescription: "Whether delete protection is enabled.",
+			Computed:            true,
 		},
-		"server_id": {
-			Type:     schema.TypeInt,
-			Optional: true,
+		"linux_device": schema.StringAttribute{
+			MarkdownDescription: "Linux device path on the file system for the Volume.",
+			Computed:            true,
 		},
-		"linux_device": {
-			Type:     schema.TypeString,
-			Computed: true,
-		},
-		"delete_protection": {
-			Type:     schema.TypeBool,
-			Computed: true,
+		"server_id": schema.Int64Attribute{
+			MarkdownDescription: "ID of the Server the Volume is attached to.",
+			Computed:            true,
 		},
 	}
 }
 
-// DataSource creates a Terraform schema for the hcloud_volume data source.
-func DataSource() *schema.Resource {
-	return &schema.Resource{
-		ReadContext: dataSourceHcloudVolumeRead,
-		Schema: merge.Maps(
-			getCommonDataSchema(),
-			map[string]*schema.Schema{
-				"selector": {
-					Type:          schema.TypeString,
-					Optional:      true,
-					Deprecated:    "Please use the with_selector property instead.",
-					ConflictsWith: []string{"with_selector"},
-				},
-				"with_selector": {
-					Type:          schema.TypeString,
-					Optional:      true,
-					ConflictsWith: []string{"selector"},
-				},
-				"with_status": {
-					Type: schema.TypeList,
-					Elem: &schema.Schema{
-						Type: schema.TypeString,
-					},
-					Optional: true,
-				},
-			},
+// Single
+const DataSourceType = "hcloud_volume"
+
+var _ datasource.DataSource = (*DataSource)(nil)
+var _ datasource.DataSourceWithConfigure = (*DataSource)(nil)
+var _ datasource.DataSourceWithConfigValidators = (*DataSource)(nil)
+
+type DataSource struct {
+	client *hcloud.Client
+}
+
+func NewDataSource() datasource.DataSource {
+	return &DataSource{}
+}
+
+func (d *DataSource) Metadata(_ context.Context, _ datasource.MetadataRequest, resp *datasource.MetadataResponse) {
+	resp.TypeName = DataSourceType
+}
+
+func (d *DataSource) Configure(_ context.Context, req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) {
+	var newDiags diag.Diagnostics
+
+	d.client, newDiags = hcloudutil.ConfigureClient(req.ProviderData)
+	resp.Diagnostics.Append(newDiags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+}
+
+func (d *DataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
+	resp.Schema.MarkdownDescription = util.MarkdownDescription(`
+Provides details about a Hetzner Cloud Volume.
+
+See the [Volumes API documentation](https://docs.hetzner.cloud/reference/cloud#tag/volumes) for more details.
+`)
+
+	resp.Schema.Attributes = getCommonDataSourceSchema(false)
+	maps.Copy(resp.Schema.Attributes, map[string]schema.Attribute{
+		"selector": schema.StringAttribute{
+			MarkdownDescription: "Filter results using a [Label Selector](https://docs.hetzner.cloud/reference/cloud#label-selector).",
+			Optional:            true,
+			DeprecationMessage:  "Please use the with_selector property instead.",
+		},
+		"with_selector": schema.StringAttribute{
+			MarkdownDescription: "Filter results using a [Label Selector](https://docs.hetzner.cloud/reference/cloud#label-selector).",
+			Optional:            true,
+		},
+		"with_status": schema.ListAttribute{
+			MarkdownDescription: "Filter results by statuses (`creating` or `available`).",
+			ElementType:         types.StringType,
+			Optional:            true,
+		},
+	})
+}
+
+type dataSourceModel struct {
+	model
+
+	Selector     types.String `tfsdk:"selector"`
+	WithSelector types.String `tfsdk:"with_selector"`
+	WithStatus   types.List   `tfsdk:"with_status"`
+}
+
+func (d *DataSource) ConfigValidators(_ context.Context) []datasource.ConfigValidator {
+	return []datasource.ConfigValidator{
+		datasourcevalidator.ExactlyOneOf(
+			path.MatchRoot("id"),
+			path.MatchRoot("name"),
+			path.MatchRoot("selector"),
+			path.MatchRoot("with_selector"),
 		),
 	}
 }
 
-func DataSourceList() *schema.Resource {
-	return &schema.Resource{
-		ReadContext: dataSourceHcloudVolumeListRead,
-		Schema: map[string]*schema.Schema{
-			"volumes": {
-				Type:     schema.TypeList,
-				Computed: true,
-				Elem: &schema.Resource{
-					Schema: getCommonDataSchema(),
-				},
-			},
-			"with_selector": {
-				Type:     schema.TypeString,
-				Optional: true,
-			},
-			"with_status": {
-				Type: schema.TypeList,
-				Elem: &schema.Schema{
-					Type: schema.TypeString,
-				},
-				Optional: true,
-			},
-		},
+func (d *DataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
+	var data dataSourceModel
+
+	resp.Diagnostics.Append(req.Config.Get(ctx, &data)...)
+	if resp.Diagnostics.HasError() {
+		return
 	}
-}
 
-func dataSourceHcloudVolumeRead(ctx context.Context, d *schema.ResourceData, m any) diag.Diagnostics {
-	client := m.(*hcloud.Client)
+	var result *hcloud.Volume
+	var err error
 
-	if id, ok := d.GetOk("id"); ok {
-		v, _, err := client.Volume.GetByID(ctx, util.CastInt64(id))
+	switch {
+	case !data.ID.IsNull():
+		result, _, err = d.client.Volume.GetByID(ctx, data.ID.ValueInt64())
 		if err != nil {
-			return hcloudutil.ErrorToDiag(err)
+			resp.Diagnostics.Append(hcloudutil.APIErrorDiagnostics(err)...)
+			return
 		}
-		if v == nil {
-			return diag.Errorf("no volume found with id %d", id)
+		if result == nil {
+			resp.Diagnostics.Append(hcloudutil.NotFoundDiagnostic("volume", "id", data.ID.String()))
+			return
 		}
-		setVolumeSchema(d, v)
-		return nil
-	}
-	if name, ok := d.GetOk("name"); ok {
-		v, _, err := client.Volume.GetByName(ctx, name.(string))
+	case !data.Name.IsNull():
+		result, _, err = d.client.Volume.GetByName(ctx, data.Name.ValueString())
 		if err != nil {
-			return hcloudutil.ErrorToDiag(err)
+			resp.Diagnostics.Append(hcloudutil.APIErrorDiagnostics(err)...)
+			return
 		}
-		if v == nil {
-			return diag.Errorf("no volume found with name %v", name)
+		if result == nil {
+			resp.Diagnostics.Append(hcloudutil.NotFoundDiagnostic("volume", "name", data.Name.String()))
+			return
 		}
-		setVolumeSchema(d, v)
-		return nil
-	}
+	case !data.WithSelector.IsNull() || !data.Selector.IsNull():
+		opts := hcloud.VolumeListOpts{}
 
-	var selector string
-	if v := d.Get("with_selector").(string); v != "" {
-		selector = v
-	} else if v := d.Get("selector").(string); v != "" {
-		selector = v
-	}
-	if selector != "" {
-		var allVolumes []*hcloud.Volume
-
-		var statuses []hcloud.VolumeStatus
-		for _, status := range d.Get("with_status").([]any) {
-			statuses = append(statuses, hcloud.VolumeStatus(status.(string)))
+		if !data.WithSelector.IsNull() {
+			opts.LabelSelector = data.WithSelector.ValueString()
+		} else {
+			opts.LabelSelector = data.Selector.ValueString()
 		}
 
-		opts := hcloud.VolumeListOpts{
-			ListOpts: hcloud.ListOpts{
-				LabelSelector: selector,
-			},
-			Status: statuses,
+		if !data.WithStatus.IsNull() {
+			values := make([]string, 0, len(data.WithStatus.Elements()))
+			resp.Diagnostics.Append(data.WithStatus.ElementsAs(ctx, &values, false)...)
+
+			opts.Status = sliceutil.Transform(values, func(o string) hcloud.VolumeStatus {
+				return hcloud.VolumeStatus(o)
+			})
 		}
-		allVolumes, err := client.Volume.AllWithOpts(ctx, opts)
+
+		if resp.Diagnostics.HasError() {
+			return
+		}
+
+		all, err := d.client.Volume.AllWithOpts(ctx, opts)
 		if err != nil {
-			return hcloudutil.ErrorToDiag(err)
+			resp.Diagnostics.Append(hcloudutil.APIErrorDiagnostics(err)...)
+			return
 		}
-		if len(allVolumes) == 0 {
-			return diag.Errorf("no volume found for selector %q", selector)
+
+		var newDiag diag.Diagnostic
+		result, newDiag = hcloudutil.GetOne(all,
+			hcloudutil.WithResourceName("volume"),
+			hcloudutil.WithUsing("label selector", opts.LabelSelector),
+			hcloudutil.WithListOpts(opts),
+		)
+		if newDiag != nil {
+			resp.Diagnostics.Append(newDiag)
+			return
 		}
-		if len(allVolumes) > 1 {
-			return diag.Errorf("more than one volume found for selector %q", selector)
-		}
-		setVolumeSchema(d, allVolumes[0])
-		return nil
-	}
-	return diag.Errorf("please specify an id, a name or a selector to lookup the volume")
-}
-
-func dataSourceHcloudVolumeListRead(ctx context.Context, d *schema.ResourceData, m any) diag.Diagnostics {
-	client := m.(*hcloud.Client)
-
-	selector := d.Get("with_selector").(string)
-
-	statuses := make([]hcloud.VolumeStatus, 0)
-	for _, status := range d.Get("with_status").([]any) {
-		statuses = append(statuses, hcloud.VolumeStatus(status.(string)))
 	}
 
-	opts := hcloud.VolumeListOpts{
-		ListOpts: hcloud.ListOpts{
-			LabelSelector: selector,
-		},
-		Status: statuses,
-	}
-	allVolumes, err := client.Volume.AllWithOpts(ctx, opts)
-	if err != nil {
-		return hcloudutil.ErrorToDiag(err)
+	resp.Diagnostics.Append(data.FromAPI(ctx, result)...)
+	if resp.Diagnostics.HasError() {
+		return
 	}
 
-	ids := make([]string, len(allVolumes))
-	tfVolume := make([]map[string]any, len(allVolumes))
-	for i, volume := range allVolumes {
-		ids[i] = util.FormatID(volume.ID)
-		tfVolume[i] = getVolumeAttributes(volume)
-	}
-	d.Set("volumes", tfVolume)
-	d.SetId(datasourceutil.ListID(ids))
-
-	return nil
+	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }

@@ -73,7 +73,7 @@ func TestAccVolumeDataSourceList(t *testing.T) {
 					statecheck.ExpectKnownValue(byLabel.TFID(), tfjsonpath.New("volumes").AtSliceIndex(0).AtMapKey("labels"), knownvalue.MapExact(map[string]knownvalue.Check{"key": knownvalue.StringExact(res.Labels["key"])})),
 					statecheck.ExpectKnownValue(byLabel.TFID(), tfjsonpath.New("volumes").AtSliceIndex(0).AtMapKey("delete_protection"), knownvalue.Bool(false)),
 					statecheck.ExpectKnownValue(byLabel.TFID(), tfjsonpath.New("volumes").AtSliceIndex(0).AtMapKey("linux_device"), knownvalue.StringRegexp(regexp.MustCompile(`/dev/disk/by-id/scsi-0HC_Volume_\d+`))),
-					statecheck.ExpectKnownValue(byLabel.TFID(), tfjsonpath.New("volumes").AtSliceIndex(0).AtMapKey("server_id"), knownvalue.Int64Exact(0)),
+					statecheck.ExpectKnownValue(byLabel.TFID(), tfjsonpath.New("volumes").AtSliceIndex(0).AtMapKey("server_id"), knownvalue.Null()),
 
 					statecheck.ExpectKnownValue(all.TFID(), tfjsonpath.New("volumes"), knownvalue.NotNull()),
 				},

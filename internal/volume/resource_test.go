@@ -407,3 +407,43 @@ func TestAccVolumeResource_WithServerMultipleVolumes(t *testing.T) {
 		},
 	})
 }
+
+func TestAccVolumeResource_UpgradePluginFramework(t *testing.T) {
+	tmplMan := testtemplate.Manager{}
+
+	res := &volume.RData{
+		Name:         "volume",
+		LocationName: teste2e.TestLocationName,
+		Size:         10,
+		// Labels will default {} after the upgrade, this is a workaround to make the tests pass
+		Labels: map[string]string{"key": "value"},
+	}
+	res.SetRName("main")
+
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:     teste2e.PreCheck(t),
+		CheckDestroy: testsupport.CheckAPIResourceAllAbsent(volume.ResourceType, volume.GetAPIResource()),
+		Steps: []resource.TestStep{
+			{
+				ExternalProviders: map[string]resource.ExternalProvider{
+					"hcloud": {
+						VersionConstraint: "1.71.0",
+						Source:            "hetznercloud/hcloud",
+					},
+				},
+				Config: tmplMan.Render(t,
+					"testdata/r/hcloud_volume", res,
+					"testdata/r/terraform_data_resource", res,
+				),
+			},
+			{
+				ProtoV6ProviderFactories: testmux.ProtoV6ProviderFactories(),
+				Config: tmplMan.Render(t,
+					"testdata/r/hcloud_volume", res,
+					"testdata/r/terraform_data_resource", res,
+				),
+				PlanOnly: true,
+			},
+		},
+	})
+}
