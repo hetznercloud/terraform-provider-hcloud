@@ -5,8 +5,13 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/knownvalue"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
+	"github.com/hashicorp/terraform-plugin-testing/statecheck"
+	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
 
 	"github.com/hetznercloud/hcloud-go/v2/hcloud"
+	"github.com/hetznercloud/hcloud-go/v2/hcloud/exp/kit/randutil"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/server"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/snapshot"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/sshkey"
@@ -17,72 +22,74 @@ import (
 )
 
 func TestAccSnapshotResource(t *testing.T) {
-	var s hcloud.Image
 	tmplMan := testtemplate.Manager{}
 
-	sks := sshkey.NewBlueprint(t)
+	var hcServer hcloud.Server
+	var hcImage hcloud.Image
 
-	resServer := &server.RData{
-		Name:  "snapshot-test",
-		Type:  teste2e.TestServerType,
-		Image: teste2e.TestImage,
-		Labels: map[string]string{
-			"tf-test": fmt.Sprintf("tf-test-snapshot-%d", tmplMan.RandInt),
-		},
-		SSHKeys: []string{sks.SSHKeyA.TFID() + ".id"},
+	sks := sshkey.NewBlueprint(t)
+	srvs := server.NewBlueprint(t).WithSSHKeys(sks)
+
+	res1 := &snapshot.RData{
+		Description: "snapshot-" + randutil.GenerateID(),
+		ServerID:    srvs.ServerA.TFID() + ".id",
+		Labels:      map[string]string{"key": "value"},
 	}
-	resServer.SetRName("server-snapshot")
-	res := &snapshot.RData{
-		Description: "snapshot-basic",
-		ServerID:    resServer.TFID() + ".id",
-		Labels: map[string]string{
-			"tf-test": fmt.Sprintf("tf-test-snapshot-%d", tmplMan.RandInt),
-		},
-	}
-	res.SetRName("snapshot-basic")
-	resRenamed := &snapshot.RData{
-		Description: "snapshot-basic-changed",
-		ServerID:    resServer.TFID() + ".id",
-		Labels: map[string]string{
-			"tf-test": fmt.Sprintf("tf-test-fip-assignment-%d", tmplMan.RandInt),
-		}}
-	resRenamed.SetRName("snapshot-basic")
+	res1.SetRName("main")
+
+	res2 := testtemplate.DeepCopy(t, res1)
+	res2.Description += "-renamed"
+	res2.Labels = map[string]string{"key": "changed"}
+
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 teste2e.PreCheck(t),
 		ProtoV6ProviderFactories: testmux.ProtoV6ProviderFactories(),
-		CheckDestroy:             testsupport.CheckResourcesDestroyed(snapshot.ResourceType, snapshot.ByID(t, &s)),
+		CheckDestroy:             testsupport.CheckAPIResourceAllAbsent(snapshot.ResourceType, snapshot.GetAPIResource()),
 		Steps: []resource.TestStep{
 			{
-				// Create a new Snapshot using the required values
-				// only.
 				Config: tmplMan.Render(t,
 					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
-					"testdata/r/hcloud_server", resServer,
-					"testdata/r/hcloud_snapshot", res,
+					"testdata/r/hcloud_server", srvs.ServerA,
+					"testdata/r/hcloud_snapshot", res1,
 				),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(res1.TFID(), plancheck.ResourceActionCreate),
+					},
+				},
 				Check: resource.ComposeTestCheckFunc(
-					testsupport.CheckResourceExists(res.TFID(), snapshot.ByID(t, &s)),
-					resource.TestCheckResourceAttr(res.TFID(), "description", "snapshot-basic"),
+					testsupport.CheckAPIResourcePresent(srvs.ServerA.TFID(), testsupport.CopyAPIResource(&hcServer, server.GetAPIResource())),
+					testsupport.CheckAPIResourcePresent(res1.TFID(), testsupport.CopyAPIResource(&hcImage, snapshot.GetAPIResource())),
 				),
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.ExpectKnownValue(res1.TFID(), tfjsonpath.New("id"), testsupport.StringExactFromFunc(func() string { return fmt.Sprint(hcImage.ID) })),
+					statecheck.ExpectKnownValue(res1.TFID(), tfjsonpath.New("server_id"), testsupport.Int64ExactFromFunc(func() int64 { return hcServer.ID })),
+					statecheck.ExpectKnownValue(res1.TFID(), tfjsonpath.New("description"), knownvalue.StringExact(res1.Description)),
+					statecheck.ExpectKnownValue(res1.TFID(), tfjsonpath.New("labels"), knownvalue.MapExact(map[string]knownvalue.Check{"key": knownvalue.StringExact("value")})),
+				},
 			},
 			{
-				// Try to import the newly created Snapshot
-				ResourceName:      res.TFID(),
+				ResourceName:      res1.TFID(),
 				ImportState:       true,
 				ImportStateVerify: true,
 			},
 			{
-				// Update the Snapshot created in the previous step by
-				// setting all optional fields and renaming the Snapshot.
 				Config: tmplMan.Render(t,
 					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
-					"testdata/r/hcloud_server", resServer,
-					"testdata/r/hcloud_snapshot", resRenamed,
+					"testdata/r/hcloud_server", srvs.ServerA,
+					"testdata/r/hcloud_snapshot", res2,
 				),
-				Check: resource.ComposeAggregateTestCheckFunc(
-					testsupport.CheckResourceExists(res.TFID(), snapshot.ByID(t, &s)),
-					resource.TestCheckResourceAttr(resRenamed.TFID(), "description", "snapshot-basic-changed"),
-				),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(res2.TFID(), plancheck.ResourceActionUpdate),
+					},
+				},
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.ExpectKnownValue(res2.TFID(), tfjsonpath.New("id"), testsupport.StringExactFromFunc(func() string { return fmt.Sprint(hcImage.ID) })),
+					statecheck.ExpectKnownValue(res2.TFID(), tfjsonpath.New("server_id"), testsupport.Int64ExactFromFunc(func() int64 { return hcServer.ID })),
+					statecheck.ExpectKnownValue(res2.TFID(), tfjsonpath.New("description"), knownvalue.StringExact(res2.Description)),
+					statecheck.ExpectKnownValue(res2.TFID(), tfjsonpath.New("labels"), knownvalue.MapExact(map[string]knownvalue.Check{"key": knownvalue.StringExact("changed")})),
+				},
 			},
 		},
 	})
