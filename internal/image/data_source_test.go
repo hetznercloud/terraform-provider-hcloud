@@ -156,7 +156,7 @@ func TestAccImageDataSource_Snapshot(t *testing.T) {
 					"testdata/d/hcloud_image", byLabel,
 				),
 				Check: resource.ComposeTestCheckFunc(
-					testsupport.CheckResourceExists(snapshotRes.TFID(), snapshot.ByID(t, &hcImage)),
+					testsupport.CheckAPIResourcePresent(snapshotRes.TFID(), testsupport.CopyAPIResource(&hcImage, snapshot.GetAPIResource())),
 				),
 				ConfigStateChecks: []statecheck.StateCheck{
 					statecheck.ExpectKnownValue(byLabel.TFID(), tfjsonpath.New("id"), testsupport.Int64ExactFromFunc(func() int64 { return hcImage.ID })),
