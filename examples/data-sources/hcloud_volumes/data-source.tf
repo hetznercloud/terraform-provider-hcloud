@@ -1,6 +1,5 @@
-data "hcloud_volumes" "volume_" {
-
-}
-data "hcloud_volumes" "volume_3" {
+data "hcloud_volumes" "by_label" {
   with_selector = "key=value"
 }
+
+data "hcloud_volumes" "all" {}
