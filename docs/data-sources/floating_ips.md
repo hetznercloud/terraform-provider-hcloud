@@ -36,13 +36,10 @@ data "hcloud_floating_ips" "ip_2" {
 <a id="nestedatt--floating_ips"></a>
 ### Nested Schema for `floating_ips`
 
-Optional:
-
-- `description` (String) Description of the Floating IP.
-
 Read-Only:
 
 - `delete_protection` (Boolean) Whether delete protection is enabled.
+- `description` (String) Description of the Floating IP.
 - `home_location` (String) Name of the Location for the Floating IP (routing is optimized for that location). Optional if `server_id` attribute is passed. See the [Hetzner Docs](https://docs.hetzner.com/cloud/general/locations/#what-locations-are-there) for more details about locations.
 - `id` (Number) ID of the Floating IP.
 - `ip_address` (String) IP address of the Floating IP.
