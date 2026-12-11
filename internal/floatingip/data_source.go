@@ -35,7 +35,7 @@ func getCommonDataSourceSchema(readOnly bool) map[string]schema.Attribute {
 		},
 		"description": schema.StringAttribute{
 			MarkdownDescription: "Description of the Floating IP.",
-			Optional:            true,
+			Computed:            true,
 		},
 		"type": schema.StringAttribute{
 			MarkdownDescription: "Type of the Floating IP (`ipv4` or `ipv6`).",
@@ -107,8 +107,9 @@ See the [Floating IPs API documentation](https://docs.hetzner.cloud/reference/cl
 			Optional:            true,
 		},
 		"selector": schema.StringAttribute{
-			Optional:           true,
-			DeprecationMessage: "Please use the with_selector property instead.",
+			MarkdownDescription: "Filter results using a [Label Selector](https://docs.hetzner.cloud/reference/cloud#label-selector).",
+			DeprecationMessage:  "Please use the with_selector property instead.",
+			Optional:            true,
 			Validators: []validator.String{
 				stringvalidator.ConflictsWith(
 					path.MatchRelative().AtParent().AtName("with_selector"),
@@ -122,17 +123,7 @@ type dataSourceModel struct {
 	model
 
 	WithSelector types.String `tfsdk:"with_selector"`
-	Selector     types.String `tfsdk:"selector"` // Deprecated: use with_selector
-}
-
-var _ util.ModelFromAPI[*hcloud.FloatingIP] = &dataSourceModel{}
-
-func (m *dataSourceModel) FromAPI(ctx context.Context, in *hcloud.FloatingIP) diag.Diagnostics {
-	var diags diag.Diagnostics
-
-	diags.Append(m.model.FromAPI(ctx, in)...)
-
-	return diags
+	Selector     types.String `tfsdk:"selector"`
 }
 
 func (d *DataSource) ConfigValidators(_ context.Context) []datasource.ConfigValidator {
@@ -142,6 +133,7 @@ func (d *DataSource) ConfigValidators(_ context.Context) []datasource.ConfigVali
 			path.MatchRoot("name"),
 			path.MatchRoot("ip_address"),
 			path.MatchRoot("with_selector"),
+			path.MatchRoot("selector"),
 		),
 	}
 }
@@ -197,9 +189,14 @@ func (d *DataSource) Read(ctx context.Context, req datasource.ReadRequest, resp 
 			resp.Diagnostics.Append(hcloudutil.NotFoundDiagnostic("floating ip", "ip_address", data.IPAddress.String()))
 			return
 		}
-	case !data.WithSelector.IsNull():
+	case !data.WithSelector.IsNull() || !data.Selector.IsNull():
 		opts := hcloud.FloatingIPListOpts{}
-		opts.LabelSelector = data.WithSelector.ValueString()
+
+		if !data.WithSelector.IsNull() {
+			opts.LabelSelector = data.WithSelector.ValueString()
+		} else if !data.Selector.IsNull() {
+			opts.LabelSelector = data.Selector.ValueString()
+		}
 
 		all, err := d.client.FloatingIP.AllWithOpts(ctx, opts)
 		if err != nil {
