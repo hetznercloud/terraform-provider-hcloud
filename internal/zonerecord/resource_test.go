@@ -1,7 +1,6 @@
 package zonerecord_test
 
 import (
-	"fmt"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -12,7 +11,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/hetznercloud/hcloud-go/v2/hcloud"
-	"github.com/hetznercloud/hcloud-go/v2/hcloud/exp/kit/randutil"
 	"github.com/hetznercloud/hcloud-go/v2/hcloud/schema"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/teste2e"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/testmux"
@@ -25,16 +23,10 @@ import (
 func TestAccZoneRecordResource(t *testing.T) {
 	tmplMan := testtemplate.Manager{}
 
-	resZone := &zone.RData{
-		Zone: schema.Zone{
-			Name: fmt.Sprintf("example-%s.com", randutil.GenerateID()),
-			Mode: "primary",
-		},
-	}
-	resZone.SetRName("main")
+	zones := zone.NewBlueprint(t)
 
 	resA1 := &zonerecord.RData{
-		Zone: resZone.TFID() + ".name",
+		Zone: zones.ZoneA.TFID() + ".name",
 		ZoneRRSet: schema.ZoneRRSet{
 			Name: "www",
 			Type: "A",
@@ -46,7 +38,7 @@ func TestAccZoneRecordResource(t *testing.T) {
 	resA1.SetRName("record_a")
 
 	resB1 := &zonerecord.RData{
-		Zone: resZone.TFID() + ".name",
+		Zone: zones.ZoneA.TFID() + ".name",
 		ZoneRRSet: schema.ZoneRRSet{
 			Name: "www",
 			Type: "A",
@@ -71,7 +63,7 @@ func TestAccZoneRecordResource(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_zone", resZone,
+					"testdata/r/hcloud_zone", zones.ZoneA,
 					"testdata/r/hcloud_zone_record", resA1,
 					"testdata/r/hcloud_zone_record", resB1,
 				),
@@ -81,6 +73,10 @@ func TestAccZoneRecordResource(t *testing.T) {
 						plancheck.ExpectResourceAction(resB1.TFID(), plancheck.ResourceActionCreate),
 					},
 				},
+				Check: resource.ComposeTestCheckFunc(
+					testsupport.CheckAPIResourcePresent(resA1.TFID(), zonerecord.GetAPIResource()),
+					testsupport.CheckAPIResourcePresent(resB1.TFID(), zonerecord.GetAPIResource()),
+				),
 				ConfigStateChecks: []statecheck.StateCheck{
 					statecheck.ExpectKnownValue(resA1.TFID(), tfjsonpath.New("name"), knownvalue.StringExact("www")),
 					statecheck.ExpectKnownValue(resA1.TFID(), tfjsonpath.New("type"), knownvalue.StringExact("A")),
@@ -95,7 +91,7 @@ func TestAccZoneRecordResource(t *testing.T) {
 			},
 			{
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_zone", resZone,
+					"testdata/r/hcloud_zone", zones.ZoneA,
 					"testdata/r/hcloud_zone_record", resA2,
 					"testdata/r/hcloud_zone_record", resB2,
 				),
@@ -105,6 +101,10 @@ func TestAccZoneRecordResource(t *testing.T) {
 						plancheck.ExpectResourceAction(resB2.TFID(), plancheck.ResourceActionUpdate),
 					},
 				},
+				Check: resource.ComposeTestCheckFunc(
+					testsupport.CheckAPIResourcePresent(resA2.TFID(), zonerecord.GetAPIResource()),
+					testsupport.CheckAPIResourcePresent(resB2.TFID(), zonerecord.GetAPIResource()),
+				),
 				ConfigStateChecks: []statecheck.StateCheck{
 					statecheck.ExpectKnownValue(resA2.TFID(), tfjsonpath.New("name"), knownvalue.StringExact("www")),
 					statecheck.ExpectKnownValue(resA2.TFID(), tfjsonpath.New("type"), knownvalue.StringExact("A")),
@@ -126,16 +126,10 @@ func TestAccZoneRecordResource_ChangedExternally(t *testing.T) {
 	// Must be run with an older version of opentofu, e.g. tofu v1.11.6
 	tmplMan := testtemplate.Manager{}
 
-	resZone := &zone.RData{
-		Zone: schema.Zone{
-			Name: fmt.Sprintf("example-%s.com", randutil.GenerateID()),
-			Mode: "primary",
-		},
-	}
-	resZone.SetRName("main")
+	zones := zone.NewBlueprint(t)
 
 	res := &zonerecord.RData{
-		Zone: resZone.TFID() + ".name",
+		Zone: zones.ZoneA.TFID() + ".name",
 		ZoneRRSet: schema.ZoneRRSet{
 			Name: "www",
 			Type: "A",
@@ -153,7 +147,7 @@ func TestAccZoneRecordResource_ChangedExternally(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_zone", resZone,
+					"testdata/r/hcloud_zone", zones.ZoneA,
 					"testdata/r/hcloud_zone_record", res,
 				),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
@@ -174,7 +168,7 @@ func TestAccZoneRecordResource_ChangedExternally(t *testing.T) {
 					require.NoError(t, err, "failed to create client")
 
 					rrset := &hcloud.ZoneRRSet{
-						Zone: &hcloud.Zone{Name: resZone.Zone.Name},
+						Zone: &hcloud.Zone{Name: zones.ZoneA.Name},
 						Name: res.ZoneRRSet.Name,
 						Type: hcloud.ZoneRRSetType(res.ZoneRRSet.Type),
 					}
@@ -188,7 +182,7 @@ func TestAccZoneRecordResource_ChangedExternally(t *testing.T) {
 					require.NoError(t, err, "failed to set rrset records")
 				},
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_zone", resZone,
+					"testdata/r/hcloud_zone", zones.ZoneA,
 					"testdata/r/hcloud_zone_record", res,
 				),
 				ConfigPlanChecks: resource.ConfigPlanChecks{

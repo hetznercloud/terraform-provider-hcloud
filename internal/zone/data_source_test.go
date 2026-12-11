@@ -1,14 +1,16 @@
 package zone_test
 
 import (
-	"fmt"
+	"slices"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/knownvalue"
+	"github.com/hashicorp/terraform-plugin-testing/statecheck"
+	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
 
-	"github.com/hetznercloud/hcloud-go/v2/hcloud/exp/kit/randutil"
+	"github.com/hetznercloud/hcloud-go/v2/hcloud"
 	"github.com/hetznercloud/hcloud-go/v2/hcloud/exp/labelutil"
-	"github.com/hetznercloud/hcloud-go/v2/hcloud/schema"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/teste2e"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/testmux"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/testsupport"
@@ -19,28 +21,38 @@ import (
 func TestAccZoneDataSource(t *testing.T) {
 	tmplMan := testtemplate.Manager{}
 
-	res := &zone.RData{
-		Zone: schema.Zone{
-			Name:   fmt.Sprintf("example-%s.com", randutil.GenerateID()),
-			Mode:   "primary",
-			Labels: map[string]string{"key": randutil.GenerateID()},
-			TTL:    10800,
-		},
-	}
-	res.SetRName("main")
+	var hcZone hcloud.Zone
+
+	zones := zone.NewBlueprint(t)
 
 	byID := &zone.DData{
-		ID: res.TFID() + ".id",
+		ID: zones.ZoneA.TFID() + ".id",
 	}
 	byID.SetRName("by_id")
+
 	byName := &zone.DData{
-		Name: res.TFID() + ".name",
+		Name: zones.ZoneA.TFID() + ".name",
 	}
 	byName.SetRName("by_name")
+
 	byLabel := &zone.DData{
-		LabelSelector: labelutil.Selector(res.Labels),
+		LabelSelector: labelutil.Selector(zones.ZoneA.Labels),
 	}
 	byLabel.SetRName("by_label")
+
+	configStateChecks := func(tfID string) []statecheck.StateCheck {
+		return []statecheck.StateCheck{
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("id"), testsupport.Int64ExactFromFunc(func() int64 { return hcZone.ID })),
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("name"), knownvalue.StringExact(zones.ZoneA.Name)),
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("mode"), knownvalue.StringExact("primary")),
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("ttl"), knownvalue.Int32Exact(3600)),
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("labels"), knownvalue.MapExact(map[string]knownvalue.Check{"key": knownvalue.StringExact(zones.ZoneA.Labels["key"])})),
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("delete_protection"), knownvalue.Bool(false)),
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("primary_nameservers"), knownvalue.ListExact([]knownvalue.Check{})),
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("authoritative_nameservers").AtMapKey("assigned"), knownvalue.ListSizeExact(3)),
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("registrar"), knownvalue.StringRegexp(zone.RegistrarRegexp)),
+		}
+	}
 
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 teste2e.PreCheck(t),
@@ -49,43 +61,23 @@ func TestAccZoneDataSource(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_zone", res,
+					"testdata/r/hcloud_zone", zones.ZoneA,
+				),
+				Check: resource.ComposeTestCheckFunc(
+					testsupport.CheckAPIResourcePresent(zones.ZoneA.TFID(), testsupport.CopyAPIResource(&hcZone, zone.GetAPIResource())),
 				),
 			},
 			{
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_zone", res,
-					"testdata/d/hcloud_zone", byName,
+					"testdata/r/hcloud_zone", zones.ZoneA,
 					"testdata/d/hcloud_zone", byID,
+					"testdata/d/hcloud_zone", byName,
 					"testdata/d/hcloud_zone", byLabel,
 				),
-				Check: resource.ComposeTestCheckFunc(
-					resource.TestCheckResourceAttr(byName.TFID(), "name", res.Name),
-					resource.TestCheckResourceAttr(byName.TFID(), "mode", "primary"),
-					resource.TestCheckResourceAttr(byName.TFID(), "labels.key", res.Labels["key"]),
-					resource.TestCheckResourceAttr(byName.TFID(), "ttl", "10800"),
-					resource.TestCheckResourceAttr(byName.TFID(), "primary_nameservers.#", "0"),
-					resource.TestCheckResourceAttr(byName.TFID(), "delete_protection", "false"),
-					resource.TestCheckResourceAttr(byName.TFID(), "authoritative_nameservers.assigned.#", "3"),
-					resource.TestMatchResourceAttr(byName.TFID(), "registrar", zone.RegistrarRegexp),
-
-					resource.TestCheckResourceAttr(byID.TFID(), "name", res.Name),
-					resource.TestCheckResourceAttr(byID.TFID(), "mode", "primary"),
-					resource.TestCheckResourceAttr(byID.TFID(), "labels.key", res.Labels["key"]),
-					resource.TestCheckResourceAttr(byID.TFID(), "ttl", "10800"),
-					resource.TestCheckResourceAttr(byID.TFID(), "primary_nameservers.#", "0"),
-					resource.TestCheckResourceAttr(byID.TFID(), "delete_protection", "false"),
-					resource.TestCheckResourceAttr(byID.TFID(), "authoritative_nameservers.assigned.#", "3"),
-					resource.TestMatchResourceAttr(byID.TFID(), "registrar", zone.RegistrarRegexp),
-
-					resource.TestCheckResourceAttr(byLabel.TFID(), "name", res.Name),
-					resource.TestCheckResourceAttr(byLabel.TFID(), "mode", "primary"),
-					resource.TestCheckResourceAttr(byLabel.TFID(), "labels.key", res.Labels["key"]),
-					resource.TestCheckResourceAttr(byLabel.TFID(), "ttl", "10800"),
-					resource.TestCheckResourceAttr(byLabel.TFID(), "primary_nameservers.#", "0"),
-					resource.TestCheckResourceAttr(byLabel.TFID(), "delete_protection", "false"),
-					resource.TestCheckResourceAttr(byLabel.TFID(), "authoritative_nameservers.assigned.#", "3"),
-					resource.TestMatchResourceAttr(byLabel.TFID(), "registrar", zone.RegistrarRegexp),
+				ConfigStateChecks: slices.Concat(
+					configStateChecks(byID.TFID()),
+					configStateChecks(byName.TFID()),
+					configStateChecks(byLabel.TFID()),
 				),
 			},
 		},
