@@ -2,215 +2,215 @@ package floatingipassignment
 
 import (
 	"context"
-	"log"
+	"strconv"
 
-	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
-	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/path"
+	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/hetznercloud/hcloud-go/v2/hcloud"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/util"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/util/hcloudutil"
 )
 
-// ResourceType is the type name of the Hetzner Cloud FloatingIP resource.
 const ResourceType = "hcloud_floating_ip_assignment"
 
-// Resource creates a new Terraform schema for the
-// hcloud_floating_ip_assignment resource.
-func Resource() *schema.Resource {
-	return &schema.Resource{
-		CreateContext: resourceFloatingIPAssignmentCreate,
-		ReadContext:   resourceFloatingIPAssignmentRead,
-		UpdateContext: resourceFloatingIPAssignmentUpdate,
-		DeleteContext: resourceFloatingIPAssignmentDelete,
-		Importer: &schema.ResourceImporter{
-			StateContext: schema.ImportStatePassthroughContext,
+var _ resource.Resource = (*Resource)(nil)
+var _ resource.ResourceWithConfigure = (*Resource)(nil)
+
+var _ resource.ResourceWithImportState = (*Resource)(nil)
+
+type Resource struct {
+	client *hcloud.Client
+}
+
+func NewResource() resource.Resource {
+	return &Resource{}
+}
+
+func (r *Resource) Metadata(_ context.Context, _ resource.MetadataRequest, resp *resource.MetadataResponse) {
+	resp.TypeName = ResourceType
+}
+
+func (r *Resource) Configure(_ context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
+	var newDiags diag.Diagnostics
+
+	r.client, newDiags = hcloudutil.ConfigureClient(req.ProviderData)
+	resp.Diagnostics.Append(newDiags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+}
+
+func (r *Resource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
+	resp.Schema.MarkdownDescription = util.MarkdownDescription(`
+Provides a Hetzner Cloud Floating IP Assignment resource.
+
+See the [Floating IP API documentation](https://docs.hetzner.cloud/reference/cloud#tag/floating-ips) for more details.
+`)
+
+	resp.Schema.Attributes = map[string]schema.Attribute{
+		"id": schema.StringAttribute{
+			MarkdownDescription: "ID of the Floating IP Assignment.",
+			Computed:            true,
+			PlanModifiers: []planmodifier.String{
+				stringplanmodifier.UseStateForUnknown(),
+			},
 		},
-		Schema: map[string]*schema.Schema{
-			"floating_ip_id": {
-				Type:     schema.TypeInt,
-				Required: true,
-				ForceNew: true,
+		"floating_ip_id": schema.Int64Attribute{
+			MarkdownDescription: "ID of the Floating IP.",
+			Required:            true,
+			PlanModifiers: []planmodifier.Int64{
+				int64planmodifier.RequiresReplace(),
 			},
-			"server_id": {
-				Type:     schema.TypeInt,
-				Required: true,
-			},
+		},
+		"server_id": schema.Int64Attribute{
+			MarkdownDescription: "ID of the Server the Floating IP is assigned to.",
+			Required:            true,
 		},
 	}
 }
 
-func resourceFloatingIPIsNotFound(err error, d *schema.ResourceData) bool {
-	if hcloud.IsError(err, hcloud.ErrorCodeNotFound) {
-		log.Printf("[WARN] Floating IP (%s) not found, removing from state", d.Id())
-		d.SetId("")
-		return true
+func (r *Resource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+	var data model
+
+	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
+	if resp.Diagnostics.HasError() {
+		return
 	}
-	return false
-}
 
-func resourceFloatingIPAssignmentCreate(ctx context.Context, d *schema.ResourceData, m any) diag.Diagnostics {
-	client := m.(*hcloud.Client)
+	floatingIP := &hcloud.FloatingIP{ID: data.FloatingIPID.ValueInt64()}
+	serverID := &hcloud.Server{ID: data.ServerID.ValueInt64()}
 
-	floatingIPID := d.Get("floating_ip_id")
-	floatingIP := &hcloud.FloatingIP{ID: util.CastInt64(floatingIPID)}
-
-	serverID := d.Get("server_id")
-
-	server := &hcloud.Server{ID: util.CastInt64(serverID)}
-
-	action, _, err := client.FloatingIP.Assign(ctx, floatingIP, server)
+	action, _, err := r.client.FloatingIP.Assign(ctx, floatingIP, serverID)
 	if err != nil {
-		return hcloudutil.ErrorToDiag(err)
+		resp.Diagnostics.Append(hcloudutil.APIErrorDiagnostics(err)...)
+		return
 	}
-	if err = client.Action.WaitFor(ctx, action); err != nil {
-		return hcloudutil.ErrorToDiag(err)
+
+	resp.Diagnostics.Append(hcloudutil.SettleActions(ctx, &r.client.Action, action)...)
+	if resp.Diagnostics.HasError() {
+		return
 	}
 
 	// Since a floating ip can only be assigned to one server
-	// we can use the floating ip id as floating ip association id.
-	d.SetId(util.FormatID(floatingIP.ID))
-	return resourceFloatingIPAssignmentRead(ctx, d, m)
+	// we can use the floating ip id as id in state
+	data.ID = types.StringValue(strconv.FormatInt(data.FloatingIPID.ValueInt64(), 10))
+	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-func resourceFloatingIPAssignmentRead(ctx context.Context, d *schema.ResourceData, m any) diag.Diagnostics {
-	client := m.(*hcloud.Client)
+func (r *Resource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
+	var data model
 
-	floatingIPID, err := util.ParseID(d.Id())
+	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	dataID, err := strconv.ParseInt(data.ID.ValueString(), 10, 64)
 	if err != nil {
-		log.Printf("[WARN] Floating IP ID (%s) not found, removing from state: %v", d.Id(), err)
-		d.SetId("")
-		return nil
+		resp.Diagnostics.AddError("Failed to parse ID attribute", err.Error())
+		return
 	}
 
-	// 'floating_ip_id' and 'server_id' is 'Required' and 'TypeInt'
-	// therefore the cast should always work
-	floatingIP, _, err := client.FloatingIP.GetByID(ctx, floatingIPID)
+	floatingIP, _, err := r.client.FloatingIP.GetByID(ctx, dataID)
 	if err != nil {
-		return hcloudutil.ErrorToDiag(err)
-	}
-	if floatingIP == nil {
-		log.Printf("[WARN] Floating IP ID (%v) not found, removing Floating IP Association from state", d.Get("floating_ip_id"))
-		d.SetId("")
-		return nil
+		resp.Diagnostics.Append(hcloudutil.APIErrorDiagnostics(err)...)
+		return
 	}
 
-	// check if floating api is assigned to any server
-	if floatingIP.Server == nil {
-		log.Printf("[WARN] Floating IP (%v) is not associated to a server, removing Floating IP Association from state", d.Get("floating_ip_id"))
-		d.SetId("")
-		return nil
+	if floatingIP == nil || floatingIP.Server == nil {
+		resp.State.RemoveResource(ctx)
+		return
 	}
 
-	// when importing the resource the server_id is not given
-	// because only the terraform ID (Floating IP ID in this case)
-	// is available, so we need to get the ID from the volume
-	// instead of from the configuration
-	serverID := util.CastInt64(d.Get("server_id"))
-	if serverID == 0 {
-		serverID = floatingIP.Server.ID
-	}
-	server, _, err := client.Server.GetByID(ctx, serverID)
-	if err != nil {
-		return hcloudutil.ErrorToDiag(err)
-	}
-	if server == nil {
-		log.Printf("[WARN] Server ID (%v) not found, removing Floating IP Association from state", d.Get("server_id"))
-		d.SetId("")
-		return nil
+	resp.Diagnostics.Append(data.FromAPI(ctx, floatingIP)...)
+	if resp.Diagnostics.HasError() {
+		return
 	}
 
-	d.Set("server_id", floatingIP.Server.ID)
-	d.Set("floating_ip_id", floatingIP.ID)
-	return nil
+	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-func resourceFloatingIPAssignmentUpdate(ctx context.Context, d *schema.ResourceData, m any) diag.Diagnostics {
-	client := m.(*hcloud.Client)
+func (r *Resource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+	var data, plan model
 
-	floatingIPID, err := util.ParseID(d.Id())
-	if err != nil {
-		log.Printf("[WARN] Invalid id (%s), removing from state: %v", d.Id(), err)
-		d.SetId("")
-		return nil
+	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
+	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+	if resp.Diagnostics.HasError() {
+		return
 	}
 
-	floatingIP, _, err := client.FloatingIP.GetByID(ctx, floatingIPID)
-	if err != nil {
-		log.Printf("[WARN] Invalid id (%s), removing from state: %v", d.Id(), err)
-		d.SetId("")
-		return nil
-	}
-	if floatingIP == nil {
-		log.Printf("[WARN] Floating IP ID (%v) not found, removing Floating IP Association from state", d.Get("floating_ip_id"))
-		d.SetId("")
-		return nil
-	}
+	floatingIP := &hcloud.FloatingIP{ID: data.FloatingIPID.ValueInt64()}
+	server := &hcloud.Server{ID: plan.ServerID.ValueInt64()}
 
-	d.Partial(true)
-
-	if d.HasChange("server_id") {
-		serverID := util.CastInt64(d.Get("server_id"))
-		if serverID == 0 {
-			action, _, err := client.FloatingIP.Unassign(ctx, floatingIP)
+	if !plan.ServerID.IsUnknown() && !plan.ServerID.Equal(data.ServerID) {
+		if plan.ServerID.ValueInt64() == 0 {
+			action, _, err := r.client.FloatingIP.Unassign(ctx, floatingIP)
 			if err != nil {
-				if resourceFloatingIPIsNotFound(err, d) {
-					return nil
-				}
-				return hcloudutil.ErrorToDiag(err)
+				resp.Diagnostics.Append(hcloudutil.APIErrorDiagnostics(err)...)
+				return
 			}
-			if err = client.Action.WaitFor(ctx, action); err != nil {
-				return hcloudutil.ErrorToDiag(err)
+
+			resp.Diagnostics.Append(hcloudutil.SettleActions(ctx, &r.client.Action, action)...)
+			if resp.Diagnostics.HasError() {
+				return
 			}
 		} else {
-			action, _, err := client.FloatingIP.Assign(ctx, floatingIP, &hcloud.Server{ID: serverID})
+			action, _, err := r.client.FloatingIP.Assign(ctx, floatingIP, server)
 			if err != nil {
-				if resourceFloatingIPIsNotFound(err, d) {
-					return nil
-				}
-				return hcloudutil.ErrorToDiag(err)
+				resp.Diagnostics.Append(hcloudutil.APIErrorDiagnostics(err)...)
+				return
 			}
-			if err = client.Action.WaitFor(ctx, action); err != nil {
-				return hcloudutil.ErrorToDiag(err)
+
+			resp.Diagnostics.Append(hcloudutil.SettleActions(ctx, &r.client.Action, action)...)
+			if resp.Diagnostics.HasError() {
+				return
 			}
 		}
 	}
 
-	d.Partial(false)
-
-	return resourceFloatingIPAssignmentRead(ctx, d, m)
+	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 
-func resourceFloatingIPAssignmentDelete(ctx context.Context, d *schema.ResourceData, m any) diag.Diagnostics {
-	client := m.(*hcloud.Client)
+func (r *Resource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
+	var data model
 
-	floatingIPID, err := util.ParseID(d.Id())
-	if err != nil {
-		log.Printf("[WARN] Invalid id (%s), removing from state: %v", d.Id(), err)
-		d.SetId("")
-		return nil
+	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
+	if resp.Diagnostics.HasError() {
+		return
 	}
 
-	floatingIP, _, err := client.FloatingIP.GetByID(ctx, floatingIPID)
-	if err != nil {
-		log.Printf("[WARN] Invalid id (%s), removing from state: %v", d.Id(), err)
-		d.SetId("")
-		return nil
-	}
-	if floatingIP == nil {
-		log.Printf("[WARN] Floating IP ID (%v) not found, removing Floating IP Association from state", d.Get("floating_ip_id"))
-		d.SetId("")
-		return nil
-	}
-	if floatingIP.Server != nil {
-		action, _, err := client.FloatingIP.Unassign(ctx, floatingIP)
+	if !data.ServerID.IsNull() {
+		action, _, err := r.client.FloatingIP.Unassign(ctx, &hcloud.FloatingIP{ID: data.FloatingIPID.ValueInt64()})
 		if err != nil {
-			return hcloudutil.ErrorToDiag(err)
+			if hcloud.IsError(err, hcloud.ErrorCodeNotFound) {
+				// Floating IP was already deleted
+				return
+			}
+
+			resp.Diagnostics.Append(hcloudutil.APIErrorDiagnostics(err)...)
+			return
 		}
 
-		if err = client.Action.WaitFor(ctx, action); err != nil {
-			return hcloudutil.ErrorToDiag(err)
+		resp.Diagnostics.Append(hcloudutil.SettleActions(ctx, &r.client.Action, action)...)
+		if resp.Diagnostics.HasError() {
+			return
 		}
 	}
-	return nil
+}
+
+func (r *Resource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
+	id, err := strconv.ParseInt(req.ID, 10, 64)
+	if err != nil {
+		resp.Diagnostics.Append(util.InvalidImportID("$FLOATING_IP_ID", req.ID))
+		return
+	}
+
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), req.ID)...)
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("floating_ip_id"), id)...)
 }

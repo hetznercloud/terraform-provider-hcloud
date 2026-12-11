@@ -2,212 +2,224 @@ package floatingip
 
 import (
 	"context"
+	"maps"
 
-	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
-	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-framework-validators/datasourcevalidator"
+	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
+	"github.com/hashicorp/terraform-plugin-framework/datasource"
+	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/path"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/hetznercloud/hcloud-go/v2/hcloud"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/util"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/util/datasourceutil"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/util/hcloudutil"
-	"github.com/hetznercloud/terraform-provider-hcloud/internal/util/merge"
 )
 
-const (
-	// DataSourceType is the type name of the Hetzner Cloud Floating IP resource.
-	DataSourceType = "hcloud_floating_ip"
+const DataSourceType = "hcloud_floating_ip"
 
-	// DataSourceListType is the type name to receive a list of Hetzner Cloud Floating IPs resources.
-	DataSourceListType = "hcloud_floating_ips"
-)
-
-// getCommonDataSchema returns a new common schema used by all floating ip data sources.
-func getCommonDataSchema() map[string]*schema.Schema {
-	return map[string]*schema.Schema{
-		"id": {
-			Type:     schema.TypeInt,
-			Optional: true,
-			Computed: true,
+func getCommonDataSourceSchema(readOnly bool) map[string]schema.Attribute {
+	return map[string]schema.Attribute{
+		"id": schema.Int64Attribute{
+			MarkdownDescription: "ID of the Floating IP.",
+			Optional:            !readOnly,
+			Computed:            readOnly,
 		},
-		"name": {
-			Type:     schema.TypeString,
-			Optional: true,
+		"name": schema.StringAttribute{
+			MarkdownDescription: "Name of the Floating IP.",
+			Optional:            !readOnly,
+			Computed:            readOnly,
 		},
-		"type": {
-			Type:     schema.TypeString,
-			Computed: true,
+		"description": schema.StringAttribute{
+			MarkdownDescription: "Description of the Floating IP.",
+			Computed:            true,
 		},
-		"description": {
-			Type:     schema.TypeString,
-			Computed: true,
+		"type": schema.StringAttribute{
+			MarkdownDescription: "Type of the Floating IP (`ipv4` or `ipv6`).",
+			Computed:            true,
 		},
-		"home_location": {
-			Type:     schema.TypeString,
-			Computed: true,
+		"home_location": schema.StringAttribute{
+			MarkdownDescription: "Name of the Location for the Floating IP (routing is optimized for that location). Optional if `server_id` attribute is passed. See the [Hetzner Docs](https://docs.hetzner.com/cloud/general/locations/#what-locations-are-there) for more details about locations.",
+			Computed:            true,
 		},
-		"server_id": {
-			Type:     schema.TypeInt,
-			Computed: true,
+		"labels": datasourceutil.LabelsSchema(),
+		"delete_protection": schema.BoolAttribute{
+			MarkdownDescription: "Whether delete protection is enabled.",
+			Computed:            true,
 		},
-		"ip_address": {
-			Type:     schema.TypeString,
-			Optional: true,
-			Computed: true,
+		"ip_address": schema.StringAttribute{
+			MarkdownDescription: "IP address of the Floating IP.",
+			Optional:            !readOnly,
+			Computed:            readOnly,
 		},
-		"ip_network": {
-			Type:     schema.TypeString,
-			Computed: true,
+		"ip_network": schema.StringAttribute{
+			MarkdownDescription: "IP network of the Floating IP for IPv6 addresses. Only set if `type` is `ipv6`.",
+			Computed:            true,
 		},
-		"labels": {
-			Type:     schema.TypeMap,
-			Computed: true,
-		},
-		"delete_protection": {
-			Type:     schema.TypeBool,
-			Computed: true,
+		"server_id": schema.Int64Attribute{
+			MarkdownDescription: "ID of the Server the Floating IP should be assigned to. Optional if `home_location` attribute is passed.",
+			Computed:            true,
 		},
 	}
 }
 
-// DataSource creates a new Terraform schema for the hcloud_floating_ip data
-// source.
-func DataSource() *schema.Resource {
-	return &schema.Resource{
-		ReadContext: dataSourceHcloudFloatingIPRead,
-		Schema: merge.Maps(
-			getCommonDataSchema(),
-			map[string]*schema.Schema{
-				"selector": {
-					Type:          schema.TypeString,
-					Optional:      true,
-					Deprecated:    "Please use the with_selector property instead.",
-					ConflictsWith: []string{"with_selector"},
-				},
-				"with_selector": {
-					Type:          schema.TypeString,
-					Optional:      true,
-					ConflictsWith: []string{"selector"},
-				},
+// Single
+var _ datasource.DataSource = (*DataSource)(nil)
+var _ datasource.DataSourceWithConfigure = (*DataSource)(nil)
+var _ datasource.DataSourceWithConfigValidators = (*DataSource)(nil)
+
+type DataSource struct {
+	client *hcloud.Client
+}
+
+func NewDataSource() datasource.DataSource {
+	return &DataSource{}
+}
+
+func (d *DataSource) Metadata(_ context.Context, _ datasource.MetadataRequest, resp *datasource.MetadataResponse) {
+	resp.TypeName = DataSourceType
+}
+
+func (d *DataSource) Configure(_ context.Context, req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) {
+	var newDiags diag.Diagnostics
+
+	d.client, newDiags = hcloudutil.ConfigureClient(req.ProviderData)
+	resp.Diagnostics.Append(newDiags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+}
+
+func (d *DataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
+	resp.Schema.MarkdownDescription = util.MarkdownDescription(`
+Provides details about a Hetzner Cloud Floating IP.
+
+See the [Floating IPs API documentation](https://docs.hetzner.cloud/reference/cloud#tag/floating-ips) for more details.
+`)
+
+	resp.Schema.Attributes = getCommonDataSourceSchema(false)
+	maps.Copy(resp.Schema.Attributes, map[string]schema.Attribute{
+		"with_selector": schema.StringAttribute{
+			MarkdownDescription: "Filter results using a [Label Selector](https://docs.hetzner.cloud/reference/cloud#label-selector).",
+			Optional:            true,
+		},
+		"selector": schema.StringAttribute{
+			MarkdownDescription: "Filter results using a [Label Selector](https://docs.hetzner.cloud/reference/cloud#label-selector).",
+			DeprecationMessage:  "Please use the with_selector property instead.",
+			Optional:            true,
+			Validators: []validator.String{
+				stringvalidator.ConflictsWith(
+					path.MatchRelative().AtParent().AtName("with_selector"),
+				),
 			},
+		},
+	})
+}
+
+type dataSourceModel struct {
+	model
+
+	WithSelector types.String `tfsdk:"with_selector"`
+	Selector     types.String `tfsdk:"selector"`
+}
+
+func (d *DataSource) ConfigValidators(_ context.Context) []datasource.ConfigValidator {
+	return []datasource.ConfigValidator{
+		datasourcevalidator.ExactlyOneOf(
+			path.MatchRoot("id"),
+			path.MatchRoot("name"),
+			path.MatchRoot("ip_address"),
+			path.MatchRoot("with_selector"),
+			path.MatchRoot("selector"),
 		),
 	}
 }
 
-func DataSourceList() *schema.Resource {
-	return &schema.Resource{
-		ReadContext: dataSourceHcloudFloatingIPListRead,
-		Schema: map[string]*schema.Schema{
-			"floating_ips": {
-				Type:     schema.TypeList,
-				Computed: true,
-				Elem: &schema.Resource{
-					Schema: getCommonDataSchema(),
-				},
-			},
-			"with_selector": {
-				Type:     schema.TypeString,
-				Optional: true,
-			},
-		},
-	}
-}
+func (d *DataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
+	var data dataSourceModel
 
-func dataSourceHcloudFloatingIPRead(ctx context.Context, d *schema.ResourceData, m any) diag.Diagnostics {
-	client := m.(*hcloud.Client)
+	resp.Diagnostics.Append(req.Config.Get(ctx, &data)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 
-	if id, ok := d.GetOk("id"); ok {
-		f, _, err := client.FloatingIP.GetByID(ctx, util.CastInt64(id))
+	var result *hcloud.FloatingIP
+	var err error
+
+	switch {
+	case !data.ID.IsNull():
+		result, _, err = d.client.FloatingIP.GetByID(ctx, data.ID.ValueInt64())
 		if err != nil {
-			return hcloudutil.ErrorToDiag(err)
+			resp.Diagnostics.Append(hcloudutil.APIErrorDiagnostics(err)...)
+			return
 		}
-		if f == nil {
-			return diag.Errorf("no Floating IP found with id %d", id)
+		if result == nil {
+			resp.Diagnostics.Append(hcloudutil.NotFoundDiagnostic("floating ip", "id", data.ID.String()))
+			return
 		}
-		setFloatingIPSchema(d, f)
-		return nil
-	}
-	if name, ok := d.GetOk("name"); ok {
-		f, _, err := client.FloatingIP.GetByName(ctx, name.(string))
+	case !data.Name.IsNull():
+		result, _, err = d.client.FloatingIP.GetByName(ctx, data.Name.ValueString())
 		if err != nil {
-			return hcloudutil.ErrorToDiag(err)
+			resp.Diagnostics.Append(hcloudutil.APIErrorDiagnostics(err)...)
+			return
 		}
-		if f == nil {
-			return diag.Errorf("no Floating IP found with name %s", name)
+		if result == nil {
+			resp.Diagnostics.Append(hcloudutil.NotFoundDiagnostic("floating ip", "name", data.Name.String()))
+			return
 		}
-		setFloatingIPSchema(d, f)
-		return nil
-	}
-	if ip, ok := d.GetOk("ip_address"); ok {
-		var allIPs []*hcloud.FloatingIP
-		allIPs, err := client.FloatingIP.All(ctx)
+	case !data.IPAddress.IsNull():
+		var ips []*hcloud.FloatingIP
+		ips, err := d.client.FloatingIP.All(ctx)
 		if err != nil {
-			return hcloudutil.ErrorToDiag(err)
+			resp.Diagnostics.Append(hcloudutil.APIErrorDiagnostics(err)...)
+			return
 		}
 
-		// Find by 'ip_address'
-		for _, f := range allIPs {
-			if f.IP.String() == ip.(string) {
-				setFloatingIPSchema(d, f)
-				return nil
+		for _, ip := range ips {
+			if ip.IP.String() == data.IPAddress.ValueString() {
+				result = ip
+				break
 			}
 		}
-		return diag.Errorf("no Floating IP found with ip_address %s", ip)
-	}
 
-	var selector string
-	if v := d.Get("with_selector").(string); v != "" {
-		selector = v
-	} else if v := d.Get("selector").(string); v != "" {
-		selector = v
-	}
-	if selector != "" {
-		var allIPs []*hcloud.FloatingIP
-		opts := hcloud.FloatingIPListOpts{
-			ListOpts: hcloud.ListOpts{
-				LabelSelector: selector,
-			},
+		if result == nil {
+			resp.Diagnostics.Append(hcloudutil.NotFoundDiagnostic("floating ip", "ip_address", data.IPAddress.String()))
+			return
 		}
-		allIPs, err := client.FloatingIP.AllWithOpts(ctx, opts)
+	case !data.WithSelector.IsNull() || !data.Selector.IsNull():
+		opts := hcloud.FloatingIPListOpts{}
+
+		if !data.WithSelector.IsNull() {
+			opts.LabelSelector = data.WithSelector.ValueString()
+		} else if !data.Selector.IsNull() {
+			opts.LabelSelector = data.Selector.ValueString()
+		}
+
+		all, err := d.client.FloatingIP.AllWithOpts(ctx, opts)
 		if err != nil {
-			return hcloudutil.ErrorToDiag(err)
+			resp.Diagnostics.Append(hcloudutil.APIErrorDiagnostics(err)...)
+			return
 		}
-		if len(allIPs) == 0 {
-			return diag.Errorf("no Floating IP found for selector %q", selector)
+
+		var newDiag diag.Diagnostic
+		result, newDiag = hcloudutil.GetOne(all,
+			hcloudutil.WithResourceName("floating ip"),
+			hcloudutil.WithUsing("label selector", opts.LabelSelector),
+			hcloudutil.WithListOpts(opts),
+		)
+		if newDiag != nil {
+			resp.Diagnostics.Append(newDiag)
+			return
 		}
-		if len(allIPs) > 1 {
-			return diag.Errorf("more than one Floating IP found for selector %q", selector)
-		}
-		setFloatingIPSchema(d, allIPs[0])
-		return nil
 	}
 
-	return diag.Errorf("please specify a id, ip_address or a selector to lookup the FloatingIP")
-}
-
-func dataSourceHcloudFloatingIPListRead(ctx context.Context, d *schema.ResourceData, m any) diag.Diagnostics {
-	client := m.(*hcloud.Client)
-
-	selector := d.Get("with_selector").(string)
-
-	var allIPs []*hcloud.FloatingIP
-	opts := hcloud.FloatingIPListOpts{
-		ListOpts: hcloud.ListOpts{
-			LabelSelector: selector,
-		},
-	}
-	allIPs, err := client.FloatingIP.AllWithOpts(ctx, opts)
-	if err != nil {
-		return hcloudutil.ErrorToDiag(err)
+	resp.Diagnostics.Append(data.FromAPI(ctx, result)...)
+	if resp.Diagnostics.HasError() {
+		return
 	}
 
-	ids := make([]string, len(allIPs))
-	tfIPs := make([]map[string]any, len(allIPs))
-	for i, ip := range allIPs {
-		ids[i] = util.FormatID(ip.ID)
-		tfIPs[i] = getFloatingIPAttributes(ip)
-	}
-	d.Set("floating_ips", tfIPs)
-	d.SetId(datasourceutil.ListID(ids))
-
-	return nil
+	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }

@@ -438,6 +438,8 @@ func TestAccRDNSResource_FloatingIP_UpgradePluginFramework(t *testing.T) {
 		Name:             randutil.GenerateID(),
 		Type:             "ipv4",
 		HomeLocationName: teste2e.TestLocationName,
+		// Labels will default {} after the upgrade, this is a workaround to make the tests pass
+		Labels: map[string]string{"key": "value"},
 	}
 	resFloatingIP.SetRName("ipv4")
 

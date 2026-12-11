@@ -4,6 +4,9 @@ resource "hcloud_floating_ip" "{{ .RName }}" {
   {{/* Required properties */ -}}
   name        = "{{ .Name }}--{{ .RInt }}"
   type = "{{ .Type }}"
+  {{- if .Description }}
+  description = "{{ .Description }}"
+  {{ end }}
   {{- if .HomeLocationName }}
   home_location       = "{{ .HomeLocationName }}"
   {{ end }}

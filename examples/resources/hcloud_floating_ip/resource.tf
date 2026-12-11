@@ -1,10 +1,18 @@
-resource "hcloud_server" "node1" {
-  name        = "node1"
-  image       = "debian-12"
+resource "hcloud_server" "main" {
+  name        = "server"
+  image       = "ubuntu-24.04"
   server_type = "cx23"
+  location    = "hel1"
 }
 
-resource "hcloud_floating_ip" "master" {
-  type      = "ipv4"
-  server_id = hcloud_server.node1.id
+resource "hcloud_floating_ip" "main" {
+  name          = "floating-ip"
+  type          = "ipv4"
+  home_location = "hel1"
+
+  labels = {
+    key = "value"
+  }
+
+  server_id = hcloud_server.main.id
 }
