@@ -1,7 +1,7 @@
 {{- /* vim: set ft=terraform: */ -}}
 
 resource "hcloud_placement_group" "{{ .RName }}" {
-  name        = "{{ .Name }}--{{ .RInt }}"
+  name        = "{{ .Name }}"
   type        = "{{ .Type }}"
   {{- if .Labels }}
   labels = {{ .Labels | toPrettyJson }}

@@ -1362,7 +1362,7 @@ func TestAccServerResource_PlacementGroup(t *testing.T) {
 		hcServer         hcloud.Server
 	)
 
-	resPlacementGroup := placementgroup.NewRData(t, "server-test", "spread")
+	pgs := placementgroup.NewBlueprint(t)
 
 	resWithoutPG := &server.RData{
 		Name:  "server-placement-group",
@@ -1372,7 +1372,7 @@ func TestAccServerResource_PlacementGroup(t *testing.T) {
 	resWithoutPG.SetRName("server-placement-group")
 
 	resWithPG := testtemplate.DeepCopy(t, resWithoutPG)
-	resWithPG.PlacementGroupID = resPlacementGroup.TFID() + ".id"
+	resWithPG.PlacementGroupID = pgs.PlacementGroupA.TFID() + ".id"
 
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 teste2e.PreCheck(t),
@@ -1383,12 +1383,12 @@ func TestAccServerResource_PlacementGroup(t *testing.T) {
 				// Create a new Server using the required values
 				// only.
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_placement_group", resPlacementGroup,
+					"testdata/r/hcloud_placement_group", pgs.PlacementGroupA,
 					"testdata/r/hcloud_server", resWithPG,
 				),
 				Check: resource.ComposeTestCheckFunc(
+					testsupport.CheckAPIResourcePresent(pgs.PlacementGroupA.TFID(), testsupport.CopyAPIResource(&hcPlacementGroup, placementgroup.GetAPIResource())),
 					testsupport.CheckResourceExists(resWithPG.TFID(), server.ByID(t, &hcServer)),
-					testsupport.CheckResourceExists(resPlacementGroup.TFID(), placementgroup.ByID(t, &hcPlacementGroup)),
 					resource.TestCheckResourceAttr(resWithPG.TFID(), "name", fmt.Sprintf("server-placement-group--%d", tmplMan.RandInt)),
 					resource.TestCheckResourceAttr(resWithPG.TFID(), "server_type", resWithPG.Type),
 					resource.TestCheckResourceAttr(resWithPG.TFID(), "image", resWithPG.Image),
@@ -1400,7 +1400,7 @@ func TestAccServerResource_PlacementGroup(t *testing.T) {
 			{
 				// Try to remove PG of running server -> error
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_placement_group", resPlacementGroup,
+					"testdata/r/hcloud_placement_group", pgs.PlacementGroupA,
 					"testdata/r/hcloud_server", resWithoutPG,
 				),
 				ExpectError: regexp.MustCompile("removing a running server from a placement group is currently not supported in the provider.*"),
@@ -1427,7 +1427,7 @@ func TestAccServerResource_PlacementGroup(t *testing.T) {
 					}
 				},
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_placement_group", resPlacementGroup,
+					"testdata/r/hcloud_placement_group", pgs.PlacementGroupA,
 					"testdata/r/hcloud_server", resWithoutPG,
 				),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
@@ -1443,7 +1443,7 @@ func TestAccServerResource_PlacementGroup(t *testing.T) {
 			{
 				// Add Placement Group back
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_placement_group", resPlacementGroup,
+					"testdata/r/hcloud_placement_group", pgs.PlacementGroupA,
 					"testdata/r/hcloud_server", resWithPG,
 				),
 				ConfigPlanChecks: resource.ConfigPlanChecks{

@@ -2,10 +2,15 @@ package placementgroup_test
 
 import (
 	"fmt"
+	"slices"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/knownvalue"
+	"github.com/hashicorp/terraform-plugin-testing/statecheck"
+	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
 
+	"github.com/hetznercloud/hcloud-go/v2/hcloud"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/placementgroup"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/teste2e"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/testmux"
@@ -16,99 +21,59 @@ import (
 func TestAccPlacementGroupDataSource(t *testing.T) {
 	tmplMan := testtemplate.Manager{}
 
-	res := placementgroup.NewRData(t, "basic-placement-group", "spread")
-	res.SetRName("placement-group-ds-test")
+	var hcPlacementGroup hcloud.PlacementGroup
 
-	placementGroupByName := &placementgroup.DData{
-		PlacementGroupName: res.TFID() + ".name",
-	}
-	placementGroupByName.SetRName("placement_group_by_name")
+	pgs := placementgroup.NewBlueprint(t)
 
-	placementGroupByID := &placementgroup.DData{
-		PlacementGroupID: res.TFID() + ".id",
+	byID := &placementgroup.DData{
+		PlacementGroupID: pgs.PlacementGroupA.TFID() + ".id",
 	}
-	placementGroupByID.SetRName("placement_group_by_id")
+	byID.SetRName("by_id")
 
-	placementGroupBySel := &placementgroup.DData{
-		LabelSelector: fmt.Sprintf("key=${%s.labels[\"key\"]}", res.TFID()),
+	byName := &placementgroup.DData{
+		PlacementGroupName: pgs.PlacementGroupA.TFID() + ".name",
 	}
-	placementGroupBySel.SetRName("placement_group_by_sel")
+	byName.SetRName("by_name")
+
+	byLabel := &placementgroup.DData{
+		LabelSelector: fmt.Sprintf(`key=${%s.labels["key"]}`, pgs.PlacementGroupA.TFID()),
+	}
+	byLabel.SetRName("by_label")
+
+	configStateChecks := func(tfID string) []statecheck.StateCheck {
+		return []statecheck.StateCheck{
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("id"), testsupport.Int64ExactFromFunc(func() int64 { return hcPlacementGroup.ID })),
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("name"), knownvalue.StringExact(pgs.PlacementGroupA.Name)),
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("type"), knownvalue.StringExact(pgs.PlacementGroupA.Type)),
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("labels"), knownvalue.MapExact(map[string]knownvalue.Check{"key": knownvalue.StringExact(pgs.PlacementGroupA.Labels["key"])})),
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("servers"), knownvalue.SetExact([]knownvalue.Check{})),
+		}
+	}
 
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 teste2e.PreCheck(t),
 		ProtoV6ProviderFactories: testmux.ProtoV6ProviderFactories(),
-		CheckDestroy:             testsupport.CheckResourcesDestroyed(placementgroup.ResourceType, placementgroup.ByID(t, nil)),
+		CheckDestroy:             testsupport.CheckAPIResourceAllAbsent(placementgroup.ResourceType, placementgroup.GetAPIResource()),
 		Steps: []resource.TestStep{
 			{
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_placement_group", res,
+					"testdata/r/hcloud_placement_group", pgs.PlacementGroupA,
 				),
-			},
-			{
-				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_placement_group", res,
-					"testdata/d/hcloud_placement_group", placementGroupByName,
-					"testdata/d/hcloud_placement_group", placementGroupByID,
-					"testdata/d/hcloud_placement_group", placementGroupBySel,
-				),
-
 				Check: resource.ComposeTestCheckFunc(
-					resource.TestCheckResourceAttr(placementGroupByName.TFID(),
-						"name", fmt.Sprintf("%s--%d", res.Name, tmplMan.RandInt)),
-
-					resource.TestCheckResourceAttr(placementGroupByID.TFID(),
-						"name", fmt.Sprintf("%s--%d", res.Name, tmplMan.RandInt)),
-
-					resource.TestCheckResourceAttr(placementGroupBySel.TFID(),
-						"name", fmt.Sprintf("%s--%d", res.Name, tmplMan.RandInt)),
-				),
-			},
-		},
-	})
-}
-
-func TestAccPlacementGroupDataSourceList(t *testing.T) {
-	res := placementgroup.NewRData(t, "basic-placement-group", "spread")
-	res.SetRName("placement-group-ds-test")
-
-	placementGroupsBySel := &placementgroup.DDataList{
-		LabelSelector: fmt.Sprintf("key=${%s.labels[\"key\"]}", res.TFID()),
-	}
-	placementGroupsBySel.SetRName("placement_groups_by_sel")
-
-	placementGroupBySel := &placementgroup.DDataList{}
-	placementGroupBySel.SetRName("all_placement_groups_sel")
-
-	tmplMan := testtemplate.Manager{}
-	resource.ParallelTest(t, resource.TestCase{
-		PreCheck:                 teste2e.PreCheck(t),
-		ProtoV6ProviderFactories: testmux.ProtoV6ProviderFactories(),
-		CheckDestroy:             testsupport.CheckResourcesDestroyed(placementgroup.ResourceType, placementgroup.ByID(t, nil)),
-		Steps: []resource.TestStep{
-			{
-				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_placement_group", res,
+					testsupport.CheckAPIResourcePresent(pgs.PlacementGroupA.TFID(), testsupport.CopyAPIResource(&hcPlacementGroup, placementgroup.GetAPIResource())),
 				),
 			},
 			{
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_placement_group", res,
-					"testdata/d/hcloud_placement_groups", placementGroupsBySel,
-					"testdata/d/hcloud_placement_groups", placementGroupBySel,
+					"testdata/r/hcloud_placement_group", pgs.PlacementGroupA,
+					"testdata/d/hcloud_placement_group", byID,
+					"testdata/d/hcloud_placement_group", byName,
+					"testdata/d/hcloud_placement_group", byLabel,
 				),
-
-				Check: resource.ComposeTestCheckFunc(
-					resource.TestCheckTypeSetElemNestedAttrs(placementGroupsBySel.TFID(), "placement_groups.*",
-						map[string]string{
-							"name": fmt.Sprintf("%s--%d", res.Name, tmplMan.RandInt),
-						},
-					),
-
-					resource.TestCheckTypeSetElemNestedAttrs(placementGroupBySel.TFID(), "placement_groups.*",
-						map[string]string{
-							"name": fmt.Sprintf("%s--%d", res.Name, tmplMan.RandInt),
-						},
-					),
+				ConfigStateChecks: slices.Concat(
+					configStateChecks(byID.TFID()),
+					configStateChecks(byName.TFID()),
+					configStateChecks(byLabel.TFID()),
 				),
 			},
 		},
