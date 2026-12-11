@@ -14,5 +14,5 @@ resource "hcloud_floating_ip" "main" {
     key = "value"
   }
 
-  server_id = hcloud_server.main2.id
+  server_id = hcloud_server.main.id
 }
