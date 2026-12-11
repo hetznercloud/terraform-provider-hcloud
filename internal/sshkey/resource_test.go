@@ -34,7 +34,7 @@ func TestAccSSHKeyResource(t *testing.T) {
 	require.NoError(t, err)
 
 	res1 := &sshkey.RData{
-		Name:       randutil.GenerateID(),
+		Name:       "ssh-key-" + randutil.GenerateID(),
 		PrivateKey: strings.TrimSpace(string(sshPrivateKey)),
 		PublicKey:  strings.TrimSpace(string(sshPublicKey)),
 		Labels:     map[string]string{"key": "value"},

@@ -25,18 +25,18 @@ func TestAccSSHKeyDataSource(t *testing.T) {
 
 	sks := sshkey.NewBlueprint(t)
 
-	byName := &sshkey.DData{
-		SSHKeyName: sks.SSHKeyA.TFID() + ".name",
-	}
-	byName.SetRName("by_name")
-
 	byID := &sshkey.DData{
 		SSHKeyID: sks.SSHKeyA.TFID() + ".id",
 	}
 	byID.SetRName("by_id")
 
+	byName := &sshkey.DData{
+		SSHKeyName: sks.SSHKeyA.TFID() + ".name",
+	}
+	byName.SetRName("by_name")
+
 	byLabel := &sshkey.DData{
-		LabelSelector: fmt.Sprintf("key=${%s.labels[\"key\"]}", sks.SSHKeyA.TFID()),
+		LabelSelector: fmt.Sprintf(`key=${%s.labels["key"]}`, sks.SSHKeyA.TFID()),
 	}
 	byLabel.SetRName("by_label")
 
@@ -66,13 +66,13 @@ func TestAccSSHKeyDataSource(t *testing.T) {
 			{
 				Config: tmplMan.Render(t,
 					"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
-					"testdata/d/hcloud_ssh_key", byName,
 					"testdata/d/hcloud_ssh_key", byID,
+					"testdata/d/hcloud_ssh_key", byName,
 					"testdata/d/hcloud_ssh_key", byLabel,
 				),
 				ConfigStateChecks: slices.Concat(
-					configStateChecks(byName.TFID()),
 					configStateChecks(byID.TFID()),
+					configStateChecks(byName.TFID()),
 					configStateChecks(byLabel.TFID()),
 				),
 			},

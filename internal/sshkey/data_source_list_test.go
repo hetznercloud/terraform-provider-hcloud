@@ -25,7 +25,7 @@ func TestAccSSHKeyDataSourceList(t *testing.T) {
 	sks := sshkey.NewBlueprint(t)
 
 	byLabel := &sshkey.DDataList{
-		LabelSelector: fmt.Sprintf("key=${%s.labels[\"key\"]}", sks.SSHKeyA.TFID()),
+		LabelSelector: fmt.Sprintf(`key=${%s.labels["key"]}`, sks.SSHKeyA.TFID()),
 	}
 	byLabel.SetRName("by_label")
 
