@@ -1,9 +1,11 @@
-data "hcloud_volume" "volume_1" {
-  id = "1234"
+data "hcloud_volume" "by_id" {
+  id = 1234
 }
-data "hcloud_volume" "volume_2" {
+
+data "hcloud_volume" "by_name" {
   name = "my-volume"
 }
-data "hcloud_volume" "volume_3" {
+
+data "hcloud_volume" "by_label" {
   with_selector = "key=value"
 }

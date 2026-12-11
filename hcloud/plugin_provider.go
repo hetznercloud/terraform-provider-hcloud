@@ -39,6 +39,8 @@ import (
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/storageboxsubaccount"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/storageboxtype"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/util/tflogutil"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/volume"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/volumeattachment"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/zone"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/zonerecord"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/zonerrset"
@@ -241,6 +243,8 @@ func (p *PluginProvider) DataSources(_ context.Context) []func() datasource.Data
 		storageboxsubaccount.NewDataSourceList,
 		storageboxtype.NewDataSource,
 		storageboxtype.NewDataSourceList,
+		volume.NewDataSource,
+		volume.NewDataSourceList,
 		zone.NewDataSource,
 		zone.NewDataSourceList,
 		zonerrset.NewDataSource,
@@ -264,6 +268,8 @@ func (p *PluginProvider) Resources(_ context.Context) []func() resource.Resource
 		storagebox.NewResource,
 		storageboxsnapshot.NewResource,
 		storageboxsubaccount.NewResource,
+		volume.NewResource,
+		volumeattachment.NewResource,
 		zone.NewResource,
 		zonerecord.NewResource,
 		zonerrset.NewResource,
