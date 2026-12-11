@@ -20,10 +20,16 @@ func GetAPIResource() testsupport.GetAPIResourceFunc[hcloud.ZoneRRSet] {
 			attrs["name"],
 			hcloud.ZoneRRSetType(attrs["type"]),
 		)
+		if err != nil || result == nil {
+			return nil, err
+		}
 		result.Records = slices.DeleteFunc(result.Records, func(o hcloud.ZoneRRSetRecord) bool {
 			return o.Value != attrs["value"]
 		})
-		return result, err
+		if len(result.Records) == 0 {
+			return nil, nil
+		}
+		return result, nil
 	}
 }
 

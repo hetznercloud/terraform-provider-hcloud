@@ -6,12 +6,12 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/knownvalue"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/statecheck"
 	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
 	"github.com/stretchr/testify/require"
 
 	"github.com/hetznercloud/hcloud-go/v2/hcloud"
-	"github.com/hetznercloud/hcloud-go/v2/hcloud/exp/kit/randutil"
 	"github.com/hetznercloud/hcloud-go/v2/hcloud/schema"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/teste2e"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/testmux"
@@ -24,16 +24,10 @@ import (
 func TestAccZoneRRSetResource(t *testing.T) {
 	tmplMan := testtemplate.Manager{}
 
-	resZone := &zone.RData{
-		Zone: schema.Zone{
-			Name: fmt.Sprintf("example-%s.com", randutil.GenerateID()),
-			Mode: "primary",
-		},
-	}
-	resZone.SetRName("main")
+	zones := zone.NewBlueprint(t)
 
 	res1 := &zonerrset.RData{
-		Zone: resZone.TFID() + ".name",
+		Zone: zones.ZoneA.TFID() + ".name",
 		ZoneRRSet: schema.ZoneRRSet{
 			Name:   "www",
 			Type:   "A",
@@ -46,30 +40,21 @@ func TestAccZoneRRSetResource(t *testing.T) {
 		},
 		Raw: `change_protection = true`,
 	}
+	res1.SetRName("main")
 
-	res2 := &zonerrset.RData{
-		Zone: res1.Zone,
-		ZoneRRSet: schema.ZoneRRSet{
-			Name:   res1.Name,
-			Type:   res1.Type,
-			Labels: map[string]string{"key": "changed"},
-			TTL:    new(600),
-			Records: []schema.ZoneRRSetRecord{
-				{Value: "42.42.91.35"},
-				{Value: "42.42.91.36", Comment: "some web server"},
-			},
-		},
-		Raw: `change_protection = false`,
+	res2 := testtemplate.DeepCopy(t, res1)
+	res2.Labels = map[string]string{"key": "changed"}
+	res2.TTL = new(600)
+	res2.Records = []schema.ZoneRRSetRecord{
+		{Value: "42.42.91.35"},
+		{Value: "42.42.91.36", Comment: "some web server"},
 	}
+	res2.Raw = `change_protection = false`
 
-	res3 := &zonerrset.RData{
-		Zone: res1.Zone,
-		ZoneRRSet: schema.ZoneRRSet{
-			Name:    res1.Name,
-			Type:    res1.Type,
-			Records: res2.Records,
-		},
-	}
+	res3 := testtemplate.DeepCopy(t, res2)
+	res3.Labels = nil
+	res3.TTL = nil
+	res3.Raw = ""
 
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 teste2e.PreCheck(t),
@@ -78,95 +63,101 @@ func TestAccZoneRRSetResource(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_zone", resZone,
+					"testdata/r/hcloud_zone", zones.ZoneA,
 					"testdata/r/hcloud_zone_rrset", res1,
 				),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(res1.TFID(), plancheck.ResourceActionCreate),
+					},
+				},
 				Check: resource.ComposeTestCheckFunc(
 					testsupport.CheckAPIResourcePresent(res1.TFID(), zonerrset.GetAPIResource()),
-					resource.TestCheckResourceAttr(res1.TFID(), "id", "www/A"),
-					resource.TestCheckResourceAttr(res1.TFID(), "name", "www"),
-					resource.TestCheckResourceAttr(res1.TFID(), "type", "A"),
-					resource.TestCheckResourceAttr(res1.TFID(), "labels.key", "value"),
-					resource.TestCheckResourceAttr(res1.TFID(), "ttl", "10800"),
-					resource.TestCheckResourceAttr(res1.TFID(), "change_protection", "true"),
 				),
 				ConfigStateChecks: []statecheck.StateCheck{
-					statecheck.ExpectKnownValue(res1.TFID(),
-						tfjsonpath.New("records"),
-						knownvalue.SetExact([]knownvalue.Check{
-							knownvalue.ObjectExact(map[string]knownvalue.Check{
-								"value":   knownvalue.StringExact("201.42.91.35"),
-								"comment": knownvalue.Null(),
-							}),
-							knownvalue.ObjectExact(map[string]knownvalue.Check{
-								"value":   knownvalue.StringExact("201.42.91.36"),
-								"comment": knownvalue.StringExact("some web server"),
-							}),
-						})),
+					statecheck.ExpectKnownValue(res1.TFID(), tfjsonpath.New("zone"), knownvalue.StringExact(zones.ZoneA.Name)),
+					statecheck.ExpectKnownValue(res1.TFID(), tfjsonpath.New("id"), knownvalue.StringExact("www/A")),
+					statecheck.ExpectKnownValue(res1.TFID(), tfjsonpath.New("name"), knownvalue.StringExact("www")),
+					statecheck.ExpectKnownValue(res1.TFID(), tfjsonpath.New("type"), knownvalue.StringExact("A")),
+					statecheck.ExpectKnownValue(res1.TFID(), tfjsonpath.New("labels"), knownvalue.MapExact(map[string]knownvalue.Check{"key": knownvalue.StringExact("value")})),
+					statecheck.ExpectKnownValue(res1.TFID(), tfjsonpath.New("ttl"), knownvalue.Int32Exact(10800)),
+					statecheck.ExpectKnownValue(res1.TFID(), tfjsonpath.New("change_protection"), knownvalue.Bool(true)),
+					statecheck.ExpectKnownValue(res1.TFID(), tfjsonpath.New("records"), knownvalue.SetExact([]knownvalue.Check{
+						knownvalue.ObjectExact(map[string]knownvalue.Check{
+							"value":   knownvalue.StringExact("201.42.91.35"),
+							"comment": knownvalue.Null(),
+						}),
+						knownvalue.ObjectExact(map[string]knownvalue.Check{
+							"value":   knownvalue.StringExact("201.42.91.36"),
+							"comment": knownvalue.StringExact("some web server"),
+						}),
+					})),
 				},
 			},
 			{
 				ResourceName:      res1.TFID(),
-				ImportStateId:     fmt.Sprintf("%s/%s/%s", resZone.Name, res1.Name, res1.Type),
+				ImportStateId:     fmt.Sprintf("%s/%s/%s", zones.ZoneA.Name, res1.Name, res1.Type),
 				ImportState:       true,
 				ImportStateVerify: true,
 			},
 			{
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_zone", resZone,
+					"testdata/r/hcloud_zone", zones.ZoneA,
 					"testdata/r/hcloud_zone_rrset", res2,
 				),
-				Check: resource.ComposeTestCheckFunc(
-					testsupport.CheckAPIResourcePresent(res1.TFID(), zonerrset.GetAPIResource()),
-					resource.TestCheckResourceAttr(res1.TFID(), "id", "www/A"),
-					resource.TestCheckResourceAttr(res1.TFID(), "name", "www"),
-					resource.TestCheckResourceAttr(res1.TFID(), "type", "A"),
-					resource.TestCheckResourceAttr(res1.TFID(), "labels.key", "changed"),
-					resource.TestCheckResourceAttr(res1.TFID(), "ttl", "600"),
-					resource.TestCheckResourceAttr(res1.TFID(), "change_protection", "false"),
-				),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(res2.TFID(), plancheck.ResourceActionUpdate),
+					},
+				},
 				ConfigStateChecks: []statecheck.StateCheck{
-					statecheck.ExpectKnownValue(res1.TFID(),
-						tfjsonpath.New("records"),
-						knownvalue.SetExact([]knownvalue.Check{
-							knownvalue.ObjectExact(map[string]knownvalue.Check{
-								"value":   knownvalue.StringExact("42.42.91.35"),
-								"comment": knownvalue.Null(),
-							}),
-							knownvalue.ObjectExact(map[string]knownvalue.Check{
-								"value":   knownvalue.StringExact("42.42.91.36"),
-								"comment": knownvalue.StringExact("some web server"),
-							}),
-						})),
+					statecheck.ExpectKnownValue(res2.TFID(), tfjsonpath.New("zone"), knownvalue.StringExact(zones.ZoneA.Name)),
+					statecheck.ExpectKnownValue(res2.TFID(), tfjsonpath.New("id"), knownvalue.StringExact("www/A")),
+					statecheck.ExpectKnownValue(res2.TFID(), tfjsonpath.New("name"), knownvalue.StringExact("www")),
+					statecheck.ExpectKnownValue(res2.TFID(), tfjsonpath.New("type"), knownvalue.StringExact("A")),
+					statecheck.ExpectKnownValue(res2.TFID(), tfjsonpath.New("labels"), knownvalue.MapExact(map[string]knownvalue.Check{"key": knownvalue.StringExact("changed")})),
+					statecheck.ExpectKnownValue(res2.TFID(), tfjsonpath.New("ttl"), knownvalue.Int32Exact(600)),
+					statecheck.ExpectKnownValue(res2.TFID(), tfjsonpath.New("change_protection"), knownvalue.Bool(false)),
+					statecheck.ExpectKnownValue(res2.TFID(), tfjsonpath.New("records"), knownvalue.SetExact([]knownvalue.Check{
+						knownvalue.ObjectExact(map[string]knownvalue.Check{
+							"value":   knownvalue.StringExact("42.42.91.35"),
+							"comment": knownvalue.Null(),
+						}),
+						knownvalue.ObjectExact(map[string]knownvalue.Check{
+							"value":   knownvalue.StringExact("42.42.91.36"),
+							"comment": knownvalue.StringExact("some web server"),
+						}),
+					})),
 				},
 			},
 			{
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_zone", resZone,
+					"testdata/r/hcloud_zone", zones.ZoneA,
 					"testdata/r/hcloud_zone_rrset", res3,
 				),
-				Check: resource.ComposeTestCheckFunc(
-					testsupport.CheckAPIResourcePresent(res1.TFID(), zonerrset.GetAPIResource()),
-					resource.TestCheckResourceAttr(res1.TFID(), "id", "www/A"),
-					resource.TestCheckResourceAttr(res1.TFID(), "name", "www"),
-					resource.TestCheckResourceAttr(res1.TFID(), "type", "A"),
-					resource.TestCheckResourceAttr(res1.TFID(), "labels.#", "0"),
-					resource.TestCheckNoResourceAttr(res1.TFID(), "ttl"),
-					resource.TestCheckResourceAttr(res1.TFID(), "change_protection", "false"),
-				),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(res3.TFID(), plancheck.ResourceActionUpdate),
+					},
+				},
 				ConfigStateChecks: []statecheck.StateCheck{
-					statecheck.ExpectKnownValue(res1.TFID(),
-						tfjsonpath.New("records"),
-						knownvalue.SetExact([]knownvalue.Check{
-							knownvalue.ObjectExact(map[string]knownvalue.Check{
-								"value":   knownvalue.StringExact("42.42.91.35"),
-								"comment": knownvalue.Null(),
-							}),
-							knownvalue.ObjectExact(map[string]knownvalue.Check{
-								"value":   knownvalue.StringExact("42.42.91.36"),
-								"comment": knownvalue.StringExact("some web server"),
-							}),
-						})),
+					statecheck.ExpectKnownValue(res3.TFID(), tfjsonpath.New("zone"), knownvalue.StringExact(zones.ZoneA.Name)),
+					statecheck.ExpectKnownValue(res3.TFID(), tfjsonpath.New("id"), knownvalue.StringExact("www/A")),
+					statecheck.ExpectKnownValue(res3.TFID(), tfjsonpath.New("name"), knownvalue.StringExact("www")),
+					statecheck.ExpectKnownValue(res3.TFID(), tfjsonpath.New("type"), knownvalue.StringExact("A")),
+					statecheck.ExpectKnownValue(res3.TFID(), tfjsonpath.New("labels"), knownvalue.MapExact(map[string]knownvalue.Check{})),
+					statecheck.ExpectKnownValue(res3.TFID(), tfjsonpath.New("ttl"), knownvalue.Null()),
+					statecheck.ExpectKnownValue(res3.TFID(), tfjsonpath.New("change_protection"), knownvalue.Bool(false)),
+					statecheck.ExpectKnownValue(res3.TFID(), tfjsonpath.New("records"), knownvalue.SetExact([]knownvalue.Check{
+						knownvalue.ObjectExact(map[string]knownvalue.Check{
+							"value":   knownvalue.StringExact("42.42.91.35"),
+							"comment": knownvalue.Null(),
+						}),
+						knownvalue.ObjectExact(map[string]knownvalue.Check{
+							"value":   knownvalue.StringExact("42.42.91.36"),
+							"comment": knownvalue.StringExact("some web server"),
+						}),
+					})),
 				},
 			},
 		},
@@ -176,16 +167,10 @@ func TestAccZoneRRSetResource(t *testing.T) {
 func TestAccZoneRRSetResource_SOA(t *testing.T) {
 	tmplMan := testtemplate.Manager{}
 
-	resZone := &zone.RData{
-		Zone: schema.Zone{
-			Name: fmt.Sprintf("example-%s.com", randutil.GenerateID()),
-			Mode: "primary",
-		},
-	}
-	resZone.SetRName("main")
+	zones := zone.NewBlueprint(t)
 
 	res1 := &zonerrset.RData{
-		Zone: resZone.TFID() + ".name",
+		Zone: zones.ZoneA.TFID() + ".name",
 		ZoneRRSet: schema.ZoneRRSet{
 			Name: "@",
 			Type: "SOA",
@@ -196,17 +181,10 @@ func TestAccZoneRRSetResource_SOA(t *testing.T) {
 	}
 	res1.SetRName("soa")
 
-	res2 := &zonerrset.RData{
-		Zone: resZone.TFID() + ".name",
-		ZoneRRSet: schema.ZoneRRSet{
-			Name: "@",
-			Type: "SOA",
-			Records: []schema.ZoneRRSetRecord{
-				{Value: "hydrogen.ns.hetzner.com. dns.hetzner.com. 0 86400 10800 3600000 600"},
-			},
-		},
+	res2 := testtemplate.DeepCopy(t, res1)
+	res2.Records = []schema.ZoneRRSetRecord{
+		{Value: "hydrogen.ns.hetzner.com. dns.hetzner.com. 0 86400 10800 3600000 600"},
 	}
-	res2.SetRName("soa")
 
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 teste2e.PreCheck(t),
@@ -215,38 +193,57 @@ func TestAccZoneRRSetResource_SOA(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_zone", resZone,
+					"testdata/r/hcloud_zone", zones.ZoneA,
 					"testdata/r/hcloud_zone_rrset", res1,
 				),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(res1.TFID(), plancheck.ResourceActionCreate),
+					},
+				},
 				Check: resource.ComposeTestCheckFunc(
 					testsupport.CheckAPIResourcePresent(res1.TFID(), zonerrset.GetAPIResource()),
-					resource.TestCheckResourceAttr(res1.TFID(), "id", "@/SOA"),
-					resource.TestCheckResourceAttr(res1.TFID(), "records.#", "1"),
-					resource.TestCheckResourceAttr(res1.TFID(), "records.0.value", "hydrogen.ns.hetzner.com. dns.hetzner.com. 0 86400 10800 3600000 3600"),
 				),
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.ExpectKnownValue(res1.TFID(), tfjsonpath.New("id"), knownvalue.StringExact("@/SOA")),
+					statecheck.ExpectKnownValue(res1.TFID(), tfjsonpath.New("records"), knownvalue.SetExact([]knownvalue.Check{
+						knownvalue.ObjectExact(map[string]knownvalue.Check{
+							"value":   knownvalue.StringExact("hydrogen.ns.hetzner.com. dns.hetzner.com. 0 86400 10800 3600000 3600"),
+							"comment": knownvalue.Null(),
+						}),
+					})),
+				},
 			},
 			{
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_zone", resZone,
+					"testdata/r/hcloud_zone", zones.ZoneA,
 					"testdata/r/hcloud_zone_rrset", res2,
 				),
-				Check: resource.ComposeTestCheckFunc(
-					testsupport.CheckAPIResourcePresent(res2.TFID(), zonerrset.GetAPIResource()),
-					resource.TestCheckResourceAttr(res2.TFID(), "id", "@/SOA"),
-					resource.TestCheckResourceAttr(res2.TFID(), "records.#", "1"),
-					resource.TestCheckResourceAttr(res2.TFID(), "records.0.value", "hydrogen.ns.hetzner.com. dns.hetzner.com. 0 86400 10800 3600000 600"),
-				),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(res2.TFID(), plancheck.ResourceActionUpdate),
+					},
+				},
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.ExpectKnownValue(res2.TFID(), tfjsonpath.New("id"), knownvalue.StringExact("@/SOA")),
+					statecheck.ExpectKnownValue(res2.TFID(), tfjsonpath.New("records"), knownvalue.SetExact([]knownvalue.Check{
+						knownvalue.ObjectExact(map[string]knownvalue.Check{
+							"value":   knownvalue.StringExact("hydrogen.ns.hetzner.com. dns.hetzner.com. 0 86400 10800 3600000 600"),
+							"comment": knownvalue.Null(),
+						}),
+					})),
+				},
 			},
 			{
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_zone", resZone,
+					"testdata/r/hcloud_zone", zones.ZoneA,
 					"testdata/r/hcloud_zone_rrset", res2,
 				),
 				PlanOnly: true,
 			},
 			{
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_zone", resZone,
+					"testdata/r/hcloud_zone", zones.ZoneA,
 					"testdata/r/hcloud_zone_rrset", res2,
 				),
 				Destroy: true,

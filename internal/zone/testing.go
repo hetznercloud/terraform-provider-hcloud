@@ -4,8 +4,10 @@ import (
 	"context"
 	"fmt"
 	"regexp"
+	"testing"
 
 	"github.com/hetznercloud/hcloud-go/v2/hcloud"
+	"github.com/hetznercloud/hcloud-go/v2/hcloud/exp/kit/randutil"
 	"github.com/hetznercloud/hcloud-go/v2/hcloud/schema"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/testsupport"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/testtemplate"
@@ -61,4 +63,35 @@ type RData struct {
 // TFID returns the resource identifier.
 func (d *RData) TFID() string {
 	return fmt.Sprintf("%s.%s", ResourceType, d.RName())
+}
+
+type Blueprint struct {
+	ZoneA *RData
+	ZoneB *RData
+}
+
+func NewBlueprint(t *testing.T) *Blueprint {
+	t.Helper()
+
+	b := &Blueprint{}
+
+	b.ZoneA = &RData{
+		Zone: schema.Zone{
+			Name:   fmt.Sprintf("a-%s.com", randutil.GenerateID()),
+			Mode:   "primary",
+			Labels: map[string]string{"key": randutil.GenerateID()},
+		},
+	}
+	b.ZoneA.SetRName("a")
+
+	b.ZoneB = &RData{
+		Zone: schema.Zone{
+			Name:   fmt.Sprintf("b-%s.com", randutil.GenerateID()),
+			Mode:   "primary",
+			Labels: map[string]string{"key": randutil.GenerateID()},
+		},
+	}
+	b.ZoneB.SetRName("b")
+
+	return b
 }
