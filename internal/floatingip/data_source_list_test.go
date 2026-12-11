@@ -19,6 +19,8 @@ import (
 )
 
 func TestAccFloatingIPDataSourceList(t *testing.T) {
+	tmplMan := testtemplate.Manager{}
+
 	res := &floatingip.RData{
 		Name:             "main",
 		Type:             "ipv6",
@@ -36,7 +38,6 @@ func TestAccFloatingIPDataSourceList(t *testing.T) {
 	all := &floatingip.DDataList{}
 	all.SetRName("all")
 
-	tmplMan := testtemplate.Manager{}
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 teste2e.PreCheck(t),
 		ProtoV6ProviderFactories: testmux.ProtoV6ProviderFactories(),
