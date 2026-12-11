@@ -71,6 +71,7 @@ type RData struct {
 
 	Name             string
 	Type             string
+	Description      string
 	HomeLocationName string
 	ServerID         string
 	Labels           map[string]string
