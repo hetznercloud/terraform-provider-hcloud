@@ -11,6 +11,7 @@ import (
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/floatingip"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/floatingipassignment"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/loadbalancer"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/loadbalancertarget"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/network"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/networkroute"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/networksubnet"
@@ -39,7 +40,7 @@ func TestProvider_Resources(t *testing.T) {
 		floatingip.ResourceType,
 		loadbalancer.ResourceType,
 		loadbalancer.ServiceResourceType,
-		loadbalancer.TargetResourceType,
+		loadbalancertarget.ResourceType,
 		network.ResourceType,
 		networkroute.ResourceType,
 		networksubnet.ResourceType,

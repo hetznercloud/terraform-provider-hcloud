@@ -1,4 +1,4 @@
-package loadbalancer
+package loadbalancertarget
 
 import (
 	"context"
@@ -19,16 +19,16 @@ import (
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/util/hcloudutil"
 )
 
-// TargetResourceType is the type name of the Hetzner Cloud Load Balancer
+// ResourceType is the type name of the Hetzner Cloud Load Balancer
 // target resource.
-const TargetResourceType = "hcloud_load_balancer_target"
+const ResourceType = "hcloud_load_balancer_target"
 
 var errLoadBalancerTargetNotFound = errors.New("load balancer target not found")
 var errLoadBalancerNotFound = errors.New("load balancer not found")
 
-// TargetResource creates a Terraform schema for the
+// Resource creates a Terraform schema for the
 // hcloud_load_balancer_target resource.
-func TargetResource() *schema.Resource {
+func Resource() *schema.Resource {
 	targetProps := []string{"server_id", "label_selector", "ip"}
 	return &schema.Resource{
 		CreateContext: resourceLoadBalancerTargetCreate,

@@ -1,4 +1,4 @@
-package loadbalancer_test
+package loadbalancertarget_test
 
 import (
 	"fmt"
@@ -9,6 +9,7 @@ import (
 
 	"github.com/hetznercloud/hcloud-go/v2/hcloud"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/loadbalancer"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/loadbalancertarget"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/network"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/networksubnet"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/server"
@@ -46,7 +47,7 @@ func TestAccLoadBalancerTargetResource_ServerTarget(t *testing.T) {
 	}
 	resLoadBalancer.SetRName(resLoadBalancer.Name)
 
-	res1 := &loadbalancer.RDataTarget{
+	res1 := &loadbalancertarget.RData{
 		Name:           "lb-test-target",
 		Type:           "server",
 		LoadBalancerID: resLoadBalancer.TFID() + ".id",
@@ -142,7 +143,7 @@ func TestAccLoadBalancerTargetResource_ServerTarget_UsePrivateIP(t *testing.T) {
 	}
 	resLoadBalancerNetwork.SetRName("test")
 
-	res1 := &loadbalancer.RDataTarget{
+	res1 := &loadbalancertarget.RData{
 		Name:           "target-test-lb",
 		Type:           "server",
 		LoadBalancerID: resLoadBalancer.TFID() + ".id",
@@ -218,7 +219,7 @@ func TestAccLoadBalancerTargetResource_LabelSelectorTarget(t *testing.T) {
 	}
 	resLoadBalancer.SetRName("test")
 
-	res1 := &loadbalancer.RDataTarget{
+	res1 := &loadbalancertarget.RData{
 		Name:           "lb-test-target",
 		Type:           "label_selector",
 		LoadBalancerID: resLoadBalancer.TFID() + ".id",
@@ -316,7 +317,7 @@ func TestAccLoadBalancerTargetResource_LabelSelectorTarget_UsePrivateIP(t *testi
 
 	selector := fmt.Sprintf("tf-test=tf-test-%d", tmplMan.RandInt)
 
-	res1 := &loadbalancer.RDataTarget{
+	res1 := &loadbalancertarget.RData{
 		Name:           "lb-test-target",
 		Type:           "label_selector",
 		LoadBalancerID: resLoadBalancer.TFID() + ".id",
@@ -380,7 +381,7 @@ func TestAccLoadBalancerTargetResource_IPTarget(t *testing.T) {
 	}
 	resLoadBalancer.SetRName("test")
 
-	res1 := &loadbalancer.RDataTarget{
+	res1 := &loadbalancertarget.RData{
 		Name:           "lb-test-target",
 		LoadBalancerID: resLoadBalancer.TFID() + ".id",
 		Type:           "ip",
