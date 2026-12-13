@@ -1,4 +1,4 @@
-package network_test
+package networkroute_test
 
 import (
 	"fmt"
@@ -9,6 +9,7 @@ import (
 
 	"github.com/hetznercloud/hcloud-go/v2/hcloud"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/network"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/networkroute"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/teste2e"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/testmux"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/testsupport"
@@ -23,7 +24,7 @@ func TestAccNetworkRouteResource(t *testing.T) {
 		IPRange: "10.0.0.0/16",
 	}
 	resNetwork.SetRName("network-route")
-	res := &network.RDataRoute{
+	res := &networkroute.RData{
 		NetworkID:   resNetwork.TFID() + ".id",
 		Destination: "10.100.1.0/24",
 		Gateway:     "10.0.1.1",

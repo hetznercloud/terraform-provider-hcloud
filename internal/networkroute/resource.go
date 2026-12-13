@@ -1,4 +1,4 @@
-package network
+package networkroute
 
 import (
 	"context"
@@ -17,12 +17,12 @@ import (
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/util/hcloudutil"
 )
 
-// RouteResourceType is the type name of the Hetzner Cloud Network Route resource.
-const RouteResourceType = "hcloud_network_route"
+// ResourceType is the type name of the Hetzner Cloud Network Route resource.
+const ResourceType = "hcloud_network_route"
 
-// RouteResource creates a Terraform schema for the hcloud_network_route
+// Resource creates a Terraform schema for the hcloud_network_route
 // resource.
-func RouteResource() *schema.Resource {
+func Resource() *schema.Resource {
 	return &schema.Resource{
 		CreateContext: resourceNetworkRouteCreate,
 		ReadContext:   resourceNetworkRouteRead,
