@@ -1,4 +1,4 @@
-package loadbalancer_test
+package loadbalancernetwork_test
 
 import (
 	"fmt"
@@ -11,6 +11,7 @@ import (
 
 	"github.com/hetznercloud/hcloud-go/v2/hcloud"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/loadbalancer"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/loadbalancernetwork"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/network"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/teste2e"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/testmux"
@@ -29,7 +30,7 @@ func TestAccLoadBalancerNetworkResource_NetworkID(t *testing.T) {
 	ntws := network.NewBlueprint(t)
 	lbls := loadbalancer.NewBlueprint(t)
 
-	res1 := &loadbalancer.RDataNetwork{
+	res1 := &loadbalancernetwork.RData{
 		Name:                  "attachment",
 		LoadBalancerID:        lbls.LoadBalancerA.TFID() + ".id",
 		NetworkID:             ntws.NetworkA.TFID() + ".id",
@@ -39,7 +40,7 @@ func TestAccLoadBalancerNetworkResource_NetworkID(t *testing.T) {
 	}
 	res1.SetRName("attachment")
 
-	res2 := &loadbalancer.RDataNetwork{
+	res2 := &loadbalancernetwork.RData{
 		Name:                  res1.Name,
 		LoadBalancerID:        res1.LoadBalancerID,
 		NetworkID:             res1.NetworkID,
@@ -49,7 +50,7 @@ func TestAccLoadBalancerNetworkResource_NetworkID(t *testing.T) {
 	}
 	res2.SetRName("attachment")
 
-	res3 := &loadbalancer.RDataNetwork{
+	res3 := &loadbalancernetwork.RData{
 		Name:           res1.Name,
 		LoadBalancerID: res1.LoadBalancerID,
 		NetworkID:      res1.NetworkID,
@@ -127,14 +128,14 @@ func TestAccLoadBalancerNetworkResource_SubnetID(t *testing.T) {
 	ntws := network.NewBlueprint(t)
 	lbls := loadbalancer.NewBlueprint(t)
 
-	res1 := &loadbalancer.RDataNetwork{
+	res1 := &loadbalancernetwork.RData{
 		Name:           "attachment",
 		LoadBalancerID: lbls.LoadBalancerA.TFID() + ".id",
 		SubNetID:       ntws.SubnetA1.TFID() + ".id",
 	}
 	res1.SetRName("attachment")
 
-	res2 := &loadbalancer.RDataNetwork{
+	res2 := &loadbalancernetwork.RData{
 		Name:           res1.Name,
 		LoadBalancerID: res1.LoadBalancerID,
 		SubNetID:       res1.SubNetID,
@@ -187,14 +188,14 @@ func TestAccLoadBalancerNetworkResource_CannotAttachToTwoNetworks(t *testing.T) 
 	ntws := network.NewBlueprint(t)
 	lbls := loadbalancer.NewBlueprint(t)
 
-	res1 := &loadbalancer.RDataNetwork{
+	res1 := &loadbalancernetwork.RData{
 		Name:           "attachment1",
 		LoadBalancerID: lbls.LoadBalancerA.TFID() + ".id",
 		SubNetID:       ntws.SubnetA1.TFID() + ".id",
 	}
 	res1.SetRName(res1.Name)
 
-	res2 := &loadbalancer.RDataNetwork{
+	res2 := &loadbalancernetwork.RData{
 		Name:           "attachment2",
 		LoadBalancerID: lbls.LoadBalancerA.TFID() + ".id",
 		SubNetID:       ntws.SubnetB1.TFID() + ".id",

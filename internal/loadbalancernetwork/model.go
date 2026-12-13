@@ -1,4 +1,4 @@
-package loadbalancer
+package loadbalancernetwork
 
 import (
 	"context"

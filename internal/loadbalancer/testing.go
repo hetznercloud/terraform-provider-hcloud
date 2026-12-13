@@ -145,25 +145,6 @@ type RDataServiceHealthCheckHTTP struct {
 	StatusCodes []string
 }
 
-// RDataNetwork defines the fields for the
-// "testdata/r/hcloud_load_balancer_network" template.
-type RDataNetwork struct {
-	testtemplate.DataCommon
-
-	Name                  string
-	LoadBalancerID        string
-	NetworkID             string
-	SubNetID              string
-	IP                    string
-	EnablePublicInterface *bool
-	DependsOn             []string
-}
-
-// TFID returns the resource identifier.
-func (d *RDataNetwork) TFID() string {
-	return fmt.Sprintf("%s.%s", NetworkResourceType, d.RName())
-}
-
 type Blueprint struct {
 	LoadBalancerA *RData
 	LoadBalancerB *RData

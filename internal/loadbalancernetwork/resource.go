@@ -1,4 +1,4 @@
-package loadbalancer
+package loadbalancernetwork
 
 import (
 	"context"
@@ -27,7 +27,7 @@ import (
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/util/validateutil"
 )
 
-const NetworkResourceType = "hcloud_load_balancer_network"
+const ResourceType = "hcloud_load_balancer_network"
 
 var _ resource.Resource = (*NetworkResource)(nil)
 var _ resource.ResourceWithConfigure = (*NetworkResource)(nil)
@@ -39,12 +39,12 @@ type NetworkResource struct {
 	client *hcloud.Client
 }
 
-func NewNetworkResource() resource.Resource {
+func NewResource() resource.Resource {
 	return &NetworkResource{}
 }
 
 func (r *NetworkResource) Metadata(_ context.Context, _ resource.MetadataRequest, resp *resource.MetadataResponse) {
-	resp.TypeName = NetworkResourceType
+	resp.TypeName = ResourceType
 }
 
 func (r *NetworkResource) Configure(_ context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
