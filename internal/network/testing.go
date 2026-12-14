@@ -88,21 +88,6 @@ func (d *RDataSubnet) TFID() string {
 	return fmt.Sprintf("%s.%s", SubnetResourceType, d.RName())
 }
 
-// RDataRoute defines the fields for the "testdata/r/hcloud_network_route"
-// template.
-type RDataRoute struct {
-	testtemplate.DataCommon
-
-	NetworkID   string
-	Destination string
-	Gateway     string
-}
-
-// TFID returns the resource identifier.
-func (d *RDataRoute) TFID() string {
-	return fmt.Sprintf("%s.%s", RouteResourceType, d.RName())
-}
-
 type Blueprint struct {
 	NetworkA *RData
 	SubnetA1 *RDataSubnet
