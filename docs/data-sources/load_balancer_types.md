@@ -4,11 +4,14 @@ page_title: "hcloud_load_balancer_types Data Source - hcloud"
 subcategory: ""
 description: |-
   Provides a list of available Hetzner Cloud Load Balancer Types.
+  See the Load Balancer Types API documentation https://docs.hetzner.cloud/reference/cloud#tag/load-balancer-types for more details.
 ---
 
 # hcloud_load_balancer_types (Data Source)
 
 Provides a list of available Hetzner Cloud Load Balancer Types.
+
+See the [Load Balancer Types API documentation](https://docs.hetzner.cloud/reference/cloud#tag/load-balancer-types) for more details.
 
 ## Example Usage
 

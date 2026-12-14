@@ -5,6 +5,7 @@ subcategory: ""
 description: |-
   Provides details about a specific Hetzner Cloud Load Balancer Type.
   Use this resource to get detailed information about a specific Load Balancer Type.
+  See the Load Balancer Types API documentation https://docs.hetzner.cloud/reference/cloud#tag/load-balancer-types for more details.
 ---
 
 # hcloud_load_balancer_type (Data Source)
@@ -12,6 +13,8 @@ description: |-
 Provides details about a specific Hetzner Cloud Load Balancer Type.
 
 Use this resource to get detailed information about a specific Load Balancer Type.
+
+See the [Load Balancer Types API documentation](https://docs.hetzner.cloud/reference/cloud#tag/load-balancer-types) for more details.
 
 ## Example Usage
 
