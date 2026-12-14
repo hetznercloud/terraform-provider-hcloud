@@ -1,4 +1,4 @@
-package firewall
+package firewallattachment
 
 import (
 	"testing"
@@ -71,7 +71,7 @@ func TestAttachment_FromResourceData(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			var actual attachment
 
-			data := schema.TestResourceDataRaw(t, AttachmentResource().Schema, tt.rawData)
+			data := schema.TestResourceDataRaw(t, Resource().Schema, tt.rawData)
 			err := actual.FromResourceData(data)
 			if tt.assertErr != nil {
 				tt.assertErr(t, err)
@@ -137,7 +137,7 @@ func TestAttachment_ToResourceData(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			data := schema.TestResourceDataRaw(t, AttachmentResource().Schema, tt.rawData)
+			data := schema.TestResourceDataRaw(t, Resource().Schema, tt.rawData)
 
 			tt.att.ToResourceData(data)
 

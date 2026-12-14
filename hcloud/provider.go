@@ -14,6 +14,7 @@ import (
 	"github.com/hetznercloud/hcloud-go/v2/hcloud"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/certificate"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/firewall"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/firewallattachment"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/floatingip"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/floatingipassignment"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/loadbalancer"
@@ -81,7 +82,7 @@ func Provider() *schema.Provider {
 			certificate.ResourceType:          certificate.UploadedResource(), // Alias for backwards compatibility.
 			certificate.ManagedResourceType:   certificate.ManagedResource(),
 			firewall.ResourceType:             firewall.Resource(),
-			firewall.AttachmentResourceType:   firewall.AttachmentResource(),
+			firewallattachment.ResourceType:   firewallattachment.Resource(),
 			floatingipassignment.ResourceType: floatingipassignment.Resource(),
 			floatingip.ResourceType:           floatingip.Resource(),
 			loadbalancer.ResourceType:         loadbalancer.Resource(),

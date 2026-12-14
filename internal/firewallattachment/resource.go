@@ -1,4 +1,4 @@
-package firewall
+package firewallattachment
 
 import (
 	"context"
@@ -17,12 +17,12 @@ import (
 
 var errorNoResourcesReferenced = errors.New("no resources referenced")
 
-// AttachmentResourceType is the type of the hcloud_firewall_attachment resource.
-const AttachmentResourceType = "hcloud_firewall_attachment"
+// ResourceType is the type of the hcloud_firewall_attachment resource.
+const ResourceType = "hcloud_firewall_attachment"
 
-// AttachmentResource defines the schema for the hcloud_firewall_attachment
+// Resource defines the schema for the hcloud_firewall_attachment
 // resource.
-func AttachmentResource() *schema.Resource {
+func Resource() *schema.Resource {
 	return &schema.Resource{
 		ReadContext:   readAttachment,
 		CreateContext: createAttachment,
