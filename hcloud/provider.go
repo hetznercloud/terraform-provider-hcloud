@@ -18,6 +18,7 @@ import (
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/floatingip"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/floatingipassignment"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/loadbalancer"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/loadbalancerservice"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/loadbalancertarget"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/network"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/networkroute"
@@ -89,7 +90,7 @@ func Provider() *schema.Provider {
 			floatingipassignment.ResourceType: floatingipassignment.Resource(),
 			floatingip.ResourceType:           floatingip.Resource(),
 			loadbalancer.ResourceType:         loadbalancer.Resource(),
-			loadbalancer.ServiceResourceType:  loadbalancer.ServiceResource(),
+			loadbalancerservice.ResourceType:  loadbalancerservice.Resource(),
 			loadbalancertarget.ResourceType:   loadbalancertarget.Resource(),
 			network.ResourceType:              network.Resource(),
 			networkroute.ResourceType:         networkroute.Resource(),

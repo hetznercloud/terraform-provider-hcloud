@@ -1,4 +1,4 @@
-package loadbalancer
+package loadbalancerservice
 
 import (
 	"context"
@@ -20,13 +20,13 @@ import (
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/util/timeutil"
 )
 
-// ServiceResourceType is the type name of the Hetzner Cloud Load Balancer
+// ResourceType is the type name of the Hetzner Cloud Load Balancer
 // resource.
-const ServiceResourceType = "hcloud_load_balancer_service"
+const ResourceType = "hcloud_load_balancer_service"
 
-// ServiceResource creates a Terraform schema for the
+// Resource creates a Terraform schema for the
 // hcloud_load_balancer_service resource.
-func ServiceResource() *schema.Resource {
+func Resource() *schema.Resource {
 	return &schema.Resource{
 		CreateContext: resourceLoadBalancerServiceCreate,
 		ReadContext:   resourceLoadBalancerServiceRead,
@@ -651,4 +651,13 @@ func parseTFHealthCheckHTTPUpdate(tfHealthCheckHTTP []any) *hcloud.LoadBalancerU
 		httpHealthCheck.StatusCodes = statusCodes
 	}
 	return httpHealthCheck
+}
+
+func resourceLoadBalancerIsNotFound(err error, d *schema.ResourceData) bool {
+	if hcloud.IsError(err, hcloud.ErrorCodeNotFound) {
+		log.Printf("[WARN] Load Balancer (%s) not found, removing from state", d.Id())
+		d.SetId("")
+		return true
+	}
+	return false
 }

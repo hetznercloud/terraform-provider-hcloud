@@ -90,61 +90,6 @@ type RDataInlineServerTarget struct {
 	ServerID string
 }
 
-// RDataService defines the fields for the
-// "testdata/r/hcloud_load_balancer_service" template.
-type RDataService struct {
-	testtemplate.DataCommon
-
-	Name            string
-	LoadBalancerID  string
-	Protocol        string
-	ListenPort      int
-	DestinationPort int
-	Proxyprotocol   bool
-
-	AddHTTP bool // Required as the RLoadBalancerServiceHTTP is not comparable
-	HTTP    RDataServiceHTTP
-
-	AddHealthCheck bool // Required as the RLoadBalancerServiceHealthCheck is not comparable
-	HealthCheck    RDataServiceHealthCheck
-}
-
-// TFID returns the resource identifier.
-func (d *RDataService) TFID() string {
-	return fmt.Sprintf("%s.%s", ServiceResourceType, d.RName())
-}
-
-// RDataServiceHTTP contains data for an HTTP load balancer service.
-type RDataServiceHTTP struct {
-	CookieName     string
-	CookieLifeTime int
-	Certificates   []string
-	RedirectHTTP   bool
-	StickySessions bool
-	TimeoutIdle    int
-}
-
-// RDataServiceHealthCheck contains data for a load balancer service
-// Health Check.
-type RDataServiceHealthCheck struct {
-	Protocol string
-	Port     int
-	Interval int
-	Timeout  int
-	Retries  int
-	HTTP     RDataServiceHealthCheckHTTP
-}
-
-// RDataServiceHealthCheckHTTP contains data for a load balancer service
-// HTTP Health Check.
-type RDataServiceHealthCheckHTTP struct {
-	Domain      string
-	Path        string
-	Response    string
-	TLS         bool
-	StatusCodes []string
-}
-
 type Blueprint struct {
 	LoadBalancerA *RData
 	LoadBalancerB *RData
