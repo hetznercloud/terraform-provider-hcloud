@@ -20,6 +20,7 @@ import (
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/loadbalancer"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/network"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/networkroute"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/networksubnet"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/placementgroup"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/server"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/snapshot"
@@ -91,7 +92,7 @@ func Provider() *schema.Provider {
 			loadbalancer.TargetResourceType:   loadbalancer.TargetResource(),
 			network.ResourceType:              network.Resource(),
 			networkroute.ResourceType:         networkroute.Resource(),
-			network.SubnetResourceType:        network.SubnetResource(),
+			networksubnet.ResourceType:        networksubnet.Resource(),
 			server.ResourceType:               server.Resource(),
 			snapshot.ResourceType:             snapshot.Resource(),
 			volume.ResourceType:               volume.Resource(),

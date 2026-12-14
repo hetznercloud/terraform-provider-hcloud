@@ -1,4 +1,4 @@
-package network_test
+package networksubnet_test
 
 import (
 	"fmt"
@@ -9,6 +9,7 @@ import (
 
 	"github.com/hetznercloud/hcloud-go/v2/hcloud"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/network"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/networksubnet"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/teste2e"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/testmux"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/testsupport"
@@ -24,7 +25,7 @@ func TestAccNetworkSubnetResource(t *testing.T) {
 		Labels:  nil,
 	}
 	resNetwork.SetRName("network-subnet")
-	res := &network.RDataSubnet{
+	res := &networksubnet.RData{
 		Type:        "cloud",
 		NetworkID:   resNetwork.TFID() + ".id",
 		NetworkZone: "eu-central",
@@ -75,7 +76,7 @@ func TestAccNetworkSubnetResource_VSwitch(t *testing.T) {
 		Labels:  nil,
 	}
 	resNetwork.SetRName("network-subnet-vswitch")
-	res := &network.RDataSubnet{
+	res := &networksubnet.RData{
 		Type:        "vswitch",
 		NetworkID:   resNetwork.TFID() + ".id",
 		NetworkZone: "eu-central",

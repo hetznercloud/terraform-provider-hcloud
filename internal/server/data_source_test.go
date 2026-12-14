@@ -10,6 +10,7 @@ import (
 
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/loadbalancer"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/network"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/networksubnet"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/server"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/teste2e"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/testmux"
@@ -82,7 +83,7 @@ func TestAccServerDataSourceWithNetwork(t *testing.T) {
 		IPRange: "10.0.0.0/16",
 	}
 	nwRes.SetRName("network")
-	snwRes := &network.RDataSubnet{
+	snwRes := &networksubnet.RData{
 		Type:        "cloud",
 		NetworkID:   nwRes.TFID() + ".id",
 		NetworkZone: "eu-central",

@@ -1,4 +1,4 @@
-package network
+package networksubnet
 
 import (
 	"context"
@@ -18,12 +18,12 @@ import (
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/util/hcloudutil"
 )
 
-// SubnetResourceType is the type name of the Hetzner Cloud Network Subnet resource.
-const SubnetResourceType = "hcloud_network_subnet"
+// ResourceType is the type name of the Hetzner Cloud Network Subnet resource.
+const ResourceType = "hcloud_network_subnet"
 
-// SubnetResource creates a Terraform schema for the hcloud_network_subnet
+// Resource creates a Terraform schema for the hcloud_network_subnet
 // resource.
-func SubnetResource() *schema.Resource {
+func Resource() *schema.Resource {
 	return &schema.Resource{
 		CreateContext: resourceNetworkSubnetCreate,
 		ReadContext:   resourceNetworkSubnetRead,
