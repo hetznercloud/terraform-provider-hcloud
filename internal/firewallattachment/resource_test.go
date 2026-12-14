@@ -1,12 +1,14 @@
-package firewall_test
+package firewallattachment_test
 
 import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/stretchr/testify/assert"
 
 	"github.com/hetznercloud/hcloud-go/v2/hcloud"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/firewall"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/firewallattachment"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/server"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/teste2e"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/testmux"
@@ -29,7 +31,7 @@ func TestAccFirewallAttachmentResource_Servers(t *testing.T) {
 	}
 	srvRes.SetRName("test_server")
 
-	fwAttRes := firewall.NewRDataAttachment("fw_ref", fwRes.TFID()+".id")
+	fwAttRes := firewallattachment.NewRDataAttachment("fw_ref", fwRes.TFID()+".id")
 	fwAttRes.ServerIDRefs = append(fwAttRes.ServerIDRefs, srvRes.TFID()+".id")
 
 	tmplMan := testtemplate.Manager{}
@@ -79,7 +81,7 @@ func TestAccFirewallAttachmentResource_LabelSelectors(t *testing.T) {
 	}
 	srvRes.SetRName("test_server")
 
-	fwAttRes := firewall.NewRDataAttachment("fw_ref", fwRes.TFID()+".id")
+	fwAttRes := firewallattachment.NewRDataAttachment("fw_ref", fwRes.TFID()+".id")
 	fwAttRes.LabelSelectors = append(fwAttRes.LabelSelectors, "firewall-attachment=test-server")
 
 	tmplMan := testtemplate.Manager{}
@@ -109,4 +111,34 @@ func TestAccFirewallAttachmentResource_LabelSelectors(t *testing.T) {
 			},
 		},
 	})
+}
+
+func hasLabelSelectorResource(t *testing.T, f *hcloud.Firewall, labelSelector string) func() error {
+	return func() error {
+		var firewallResource *hcloud.FirewallResource
+
+		for _, r := range f.AppliedTo {
+			if r.Type == hcloud.FirewallResourceTypeLabelSelector && r.LabelSelector.Selector == labelSelector {
+				firewallResource = &r
+				break
+			}
+		}
+		if !assert.NotNil(t, firewallResource, "firewall has no resource for this") {
+			return nil
+		}
+		return nil
+	}
+}
+
+func hasServerResource(t *testing.T, fw *hcloud.Firewall, srv *hcloud.Server) func() error {
+	return func() error {
+		for _, r := range fw.AppliedTo {
+			if r.Type == hcloud.FirewallResourceTypeServer && r.Server.ID == srv.ID {
+				return nil
+			}
+		}
+
+		t.Errorf("Firewall %d has no server resource for server %d", fw.ID, srv.ID)
+		return nil
+	}
 }
