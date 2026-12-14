@@ -1,4 +1,4 @@
-package loadbalancer_test
+package loadbalancerservice_test
 
 import (
 	"fmt"
@@ -10,6 +10,7 @@ import (
 	"github.com/hetznercloud/hcloud-go/v2/hcloud"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/certificate"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/loadbalancer"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/loadbalancerservice"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/teste2e"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/testmux"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/testsupport"
@@ -20,13 +21,12 @@ import (
 func TestAccLoadBalancerServiceResource_TCP(t *testing.T) {
 	var lb hcloud.LoadBalancer
 
-	lbRes := LoadBalancerRData()
-	lbRes.SetRName("main")
+	lbs := loadbalancer.NewBlueprint(t)
 
-	res1 := &loadbalancer.RDataService{
+	res1 := &loadbalancerservice.RData{
 		Name:            "lb-tcp-service-test",
 		Protocol:        "tcp",
-		LoadBalancerID:  lbRes.TFID() + ".id",
+		LoadBalancerID:  lbs.LoadBalancerA.TFID() + ".id",
 		ListenPort:      70,
 		DestinationPort: 70,
 		Proxyprotocol:   true,
@@ -43,11 +43,11 @@ func TestAccLoadBalancerServiceResource_TCP(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_load_balancer", lbRes,
+					"testdata/r/hcloud_load_balancer", lbs.LoadBalancerA,
 					"testdata/r/hcloud_load_balancer_service", res1,
 				),
 				Check: resource.ComposeTestCheckFunc(
-					testsupport.CheckResourceExists(lbRes.TFID(), loadbalancer.ByID(t, &lb)),
+					testsupport.CheckResourceExists(lbs.LoadBalancerA.TFID(), loadbalancer.ByID(t, &lb)),
 					testsupport.LiftTCF(hasService(&lb, 70)),
 					testsupport.CheckResourceAttrFunc(res1.TFID(), "load_balancer_id", func() string {
 						return util.FormatID(lb.ID)
@@ -69,11 +69,11 @@ func TestAccLoadBalancerServiceResource_TCP(t *testing.T) {
 			},
 			{ // Test disable Proxyprotocol
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_load_balancer", lbRes,
+					"testdata/r/hcloud_load_balancer", lbs.LoadBalancerA,
 					"testdata/r/hcloud_load_balancer_service", res2,
 				),
 				Check: resource.ComposeTestCheckFunc(
-					testsupport.CheckResourceExists(lbRes.TFID(), loadbalancer.ByID(t, &lb)),
+					testsupport.CheckResourceExists(lbs.LoadBalancerA.TFID(), loadbalancer.ByID(t, &lb)),
 					testsupport.LiftTCF(hasService(&lb, 70)),
 					testsupport.CheckResourceAttrFunc(res2.TFID(), "load_balancer_id", func() string {
 						return util.FormatID(lb.ID)
@@ -91,20 +91,19 @@ func TestAccLoadBalancerServiceResource_TCP(t *testing.T) {
 func TestAccLoadBalancerServiceResource_HTTP(t *testing.T) {
 	var lb hcloud.LoadBalancer
 
-	lbRes := LoadBalancerRData()
-	lbRes.SetRName("main")
+	lbs := loadbalancer.NewBlueprint(t)
 
-	res1 := &loadbalancer.RDataService{
+	res1 := &loadbalancerservice.RData{
 		Name:           "lb-http-service-test",
 		Protocol:       "http",
-		LoadBalancerID: lbRes.TFID() + ".id",
+		LoadBalancerID: lbs.LoadBalancerA.TFID() + ".id",
 	}
 
 	res2 := testtemplate.DeepCopy(t, res1)
 	res2.ListenPort = 81
 	res2.DestinationPort = 8080
 	res2.AddHTTP = true
-	res2.HTTP = loadbalancer.RDataServiceHTTP{
+	res2.HTTP = loadbalancerservice.RDataHTTP{
 		CookieName:     "TESTCOOKIE",
 		CookieLifeTime: 800,
 		TimeoutIdle:    60,
@@ -113,13 +112,13 @@ func TestAccLoadBalancerServiceResource_HTTP(t *testing.T) {
 	res3 := testtemplate.DeepCopy(t, res1) // Copy from step1
 	res3.DestinationPort = 8080
 	res3.AddHealthCheck = true
-	res3.HealthCheck = loadbalancer.RDataServiceHealthCheck{
+	res3.HealthCheck = loadbalancerservice.RDataHealthCheck{
 		Protocol: "http",
 		Port:     8080,
 		Interval: 30,
 		Timeout:  20,
 		Retries:  2,
-		HTTP: loadbalancer.RDataServiceHealthCheckHTTP{
+		HTTP: loadbalancerservice.RDataHealthCheckHTTP{
 			Domain:      "example.com",
 			Path:        "/internal/health",
 			Response:    "OK",
@@ -136,11 +135,11 @@ func TestAccLoadBalancerServiceResource_HTTP(t *testing.T) {
 			{
 				// Create a HTTP service using defaults
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_load_balancer", lbRes,
+					"testdata/r/hcloud_load_balancer", lbs.LoadBalancerA,
 					"testdata/r/hcloud_load_balancer_service", res1,
 				),
 				Check: resource.ComposeTestCheckFunc(
-					testsupport.CheckResourceExists(lbRes.TFID(), loadbalancer.ByID(t, &lb)),
+					testsupport.CheckResourceExists(lbs.LoadBalancerA.TFID(), loadbalancer.ByID(t, &lb)),
 					testsupport.LiftTCF(hasService(&lb, 80)),
 					testsupport.CheckResourceAttrFunc(res1.TFID(), "load_balancer_id", func() string {
 						return util.FormatID(lb.ID)
@@ -153,11 +152,11 @@ func TestAccLoadBalancerServiceResource_HTTP(t *testing.T) {
 			{
 				// Create a HTTP service using non-default ports.
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_load_balancer", lbRes,
+					"testdata/r/hcloud_load_balancer", lbs.LoadBalancerA,
 					"testdata/r/hcloud_load_balancer_service", res2,
 				),
 				Check: resource.ComposeTestCheckFunc(
-					testsupport.CheckResourceExists(lbRes.TFID(), loadbalancer.ByID(t, &lb)),
+					testsupport.CheckResourceExists(lbs.LoadBalancerA.TFID(), loadbalancer.ByID(t, &lb)),
 					testsupport.LiftTCF(hasService(&lb, 81)),
 					testsupport.CheckResourceAttrFunc(res2.TFID(), "load_balancer_id", func() string {
 						return util.FormatID(lb.ID)
@@ -173,11 +172,11 @@ func TestAccLoadBalancerServiceResource_HTTP(t *testing.T) {
 			{
 				// Create a HTTP service with health check
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_load_balancer", lbRes,
+					"testdata/r/hcloud_load_balancer", lbs.LoadBalancerA,
 					"testdata/r/hcloud_load_balancer_service", res3,
 				),
 				Check: resource.ComposeTestCheckFunc(
-					testsupport.CheckResourceExists(lbRes.TFID(), loadbalancer.ByID(t, &lb)),
+					testsupport.CheckResourceExists(lbs.LoadBalancerA.TFID(), loadbalancer.ByID(t, &lb)),
 					testsupport.LiftTCF(hasService(&lb, 81)),
 					testsupport.CheckResourceAttrFunc(res3.TFID(), "load_balancer_id", func() string {
 						return util.FormatID(lb.ID)
@@ -204,18 +203,17 @@ func TestAccLoadBalancerServiceResource_HTTP(t *testing.T) {
 func TestAccLoadBalancerServiceResource_HTTP_StickySessions(t *testing.T) {
 	var lb hcloud.LoadBalancer
 
-	lbRes := LoadBalancerRData()
-	lbRes.SetRName("main")
+	lbs := loadbalancer.NewBlueprint(t)
 
-	res1 := &loadbalancer.RDataService{
+	res1 := &loadbalancerservice.RData{
 		Name:     "lb-http-sticky-sessions-test",
 		Protocol: "http",
 		AddHTTP:  true,
-		HTTP: loadbalancer.RDataServiceHTTP{
+		HTTP: loadbalancerservice.RDataHTTP{
 			StickySessions: true,
 			CookieLifeTime: 1800,
 		},
-		LoadBalancerID: lbRes.TFID() + ".id",
+		LoadBalancerID: lbs.LoadBalancerA.TFID() + ".id",
 	}
 	res1.SetRName(res1.Name)
 
@@ -228,11 +226,11 @@ func TestAccLoadBalancerServiceResource_HTTP_StickySessions(t *testing.T) {
 			{
 				// Create a HTTP service using defaults
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_load_balancer", lbRes,
+					"testdata/r/hcloud_load_balancer", lbs.LoadBalancerA,
 					"testdata/r/hcloud_load_balancer_service", res1,
 				),
 				Check: resource.ComposeTestCheckFunc(
-					testsupport.CheckResourceExists(lbRes.TFID(), loadbalancer.ByID(t, &lb)),
+					testsupport.CheckResourceExists(lbs.LoadBalancerA.TFID(), loadbalancer.ByID(t, &lb)),
 					testsupport.LiftTCF(hasService(&lb, 80)),
 					testsupport.CheckResourceAttrFunc(res1.TFID(), "load_balancer_id", func() string {
 						return util.FormatID(lb.ID)
@@ -254,15 +252,14 @@ func TestAccLoadBalancerServiceResource_HTTPS(t *testing.T) {
 
 	certData := certificate.NewUploadedRData(t, "test-cert", "example.org")
 
-	lbRes := LoadBalancerRData()
-	lbRes.SetRName("main")
+	lbs := loadbalancer.NewBlueprint(t)
 
-	res1 := &loadbalancer.RDataService{
+	res1 := &loadbalancerservice.RData{
 		Name:           "lb-https-service-test",
-		LoadBalancerID: lbRes.TFID() + ".id",
+		LoadBalancerID: lbs.LoadBalancerA.TFID() + ".id",
 		Protocol:       "https",
 		AddHTTP:        true,
-		HTTP: loadbalancer.RDataServiceHTTP{
+		HTTP: loadbalancerservice.RDataHTTP{
 			Certificates: []string{certData.TFID() + ".id"},
 			RedirectHTTP: true,
 		},
@@ -278,11 +275,11 @@ func TestAccLoadBalancerServiceResource_HTTPS(t *testing.T) {
 			{
 				Config: tmplMan.Render(t,
 					"testdata/r/hcloud_uploaded_certificate", certData,
-					"testdata/r/hcloud_load_balancer", lbRes,
+					"testdata/r/hcloud_load_balancer", lbs.LoadBalancerA,
 					"testdata/r/hcloud_load_balancer_service", res1,
 				),
 				Check: resource.ComposeTestCheckFunc(
-					testsupport.CheckResourceExists(lbRes.TFID(), loadbalancer.ByID(t, &lb)),
+					testsupport.CheckResourceExists(lbs.LoadBalancerA.TFID(), loadbalancer.ByID(t, &lb)),
 					testsupport.CheckResourceExists(certData.TFID(), certificate.ByID(t, &cert)),
 					testsupport.LiftTCF(hasService(&lb, 443)),
 					testsupport.CheckResourceAttrFunc(res1.TFID(), "http.0.certificates.0", func() string {
@@ -307,12 +304,12 @@ func TestAccLoadBalancerServiceResource_HTTPS_Certificates(t *testing.T) {
 	}
 	lbRes.SetRName("main")
 
-	svcRes := &loadbalancer.RDataService{
+	svcRes := &loadbalancerservice.RData{
 		Name:           "service-with-two-certs",
 		LoadBalancerID: lbRes.TFID() + ".id",
 		Protocol:       "https",
 		AddHTTP:        true,
-		HTTP: loadbalancer.RDataServiceHTTP{
+		HTTP: loadbalancerservice.RDataHTTP{
 			Certificates: []string{certRes1.TFID() + ".id", certRes2.TFID() + ".id"},
 			RedirectHTTP: true,
 		},
@@ -352,8 +349,7 @@ func TestAccLoadBalancerServiceResource_CreateDelete_NoListenPort(t *testing.T) 
 	svcName := "lb-create-delete-service-test"
 
 	certData := certificate.NewUploadedRData(t, "test-cert", "example.org")
-	lbRes := LoadBalancerRData()
-	lbRes.SetRName("main")
+	lbs := loadbalancer.NewBlueprint(t)
 
 	tmplMan := testtemplate.Manager{}
 
@@ -366,17 +362,17 @@ func TestAccLoadBalancerServiceResource_CreateDelete_NoListenPort(t *testing.T) 
 			{
 				// Create a HTTP service without setting a listen port.
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_load_balancer", lbRes,
-					"testdata/r/hcloud_load_balancer_service", &loadbalancer.RDataService{
+					"testdata/r/hcloud_load_balancer", lbs.LoadBalancerA,
+					"testdata/r/hcloud_load_balancer_service", &loadbalancerservice.RData{
 						Name:           svcName,
 						Protocol:       "http",
-						LoadBalancerID: lbRes.TFID() + ".id",
+						LoadBalancerID: lbs.LoadBalancerA.TFID() + ".id",
 					},
 				),
 			},
 			{
 				// Immediately remove it from the Load Balancer.
-				Config: tmplMan.Render(t, "testdata/r/hcloud_load_balancer", lbRes),
+				Config: tmplMan.Render(t, "testdata/r/hcloud_load_balancer", lbs.LoadBalancerA),
 			},
 
 			// HTTPS
@@ -384,13 +380,13 @@ func TestAccLoadBalancerServiceResource_CreateDelete_NoListenPort(t *testing.T) 
 				// Create a HTTPS service without setting a listen port.
 				Config: tmplMan.Render(t,
 					"testdata/r/hcloud_uploaded_certificate", certData,
-					"testdata/r/hcloud_load_balancer", lbRes,
-					"testdata/r/hcloud_load_balancer_service", &loadbalancer.RDataService{
+					"testdata/r/hcloud_load_balancer", lbs.LoadBalancerA,
+					"testdata/r/hcloud_load_balancer_service", &loadbalancerservice.RData{
 						Name:           svcName,
 						Protocol:       "https",
-						LoadBalancerID: lbRes.TFID() + ".id",
+						LoadBalancerID: lbs.LoadBalancerA.TFID() + ".id",
 						AddHTTP:        true,
-						HTTP: loadbalancer.RDataServiceHTTP{
+						HTTP: loadbalancerservice.RDataHTTP{
 							Certificates: []string{certData.TFID() + ".id"},
 						},
 					},
@@ -398,7 +394,7 @@ func TestAccLoadBalancerServiceResource_CreateDelete_NoListenPort(t *testing.T) 
 			},
 			{
 				// Immediately remove it from the Load Balancer.
-				Config: tmplMan.Render(t, "testdata/r/hcloud_load_balancer", lbRes),
+				Config: tmplMan.Render(t, "testdata/r/hcloud_load_balancer", lbs.LoadBalancerA),
 			},
 		},
 	})
@@ -407,13 +403,12 @@ func TestAccLoadBalancerServiceResource_CreateDelete_NoListenPort(t *testing.T) 
 func TestAccLoadBalancerServiceResource_ChangeListenPort(t *testing.T) {
 	var lb hcloud.LoadBalancer
 
-	lbRes := LoadBalancerRData()
-	lbRes.SetRName("main")
+	lbs := loadbalancer.NewBlueprint(t)
 
-	resA1 := &loadbalancer.RDataService{
+	resA1 := &loadbalancerservice.RData{
 		Name:            "lb-change-listen-port-service-test",
 		Protocol:        "tcp",
-		LoadBalancerID:  lbRes.TFID() + ".id",
+		LoadBalancerID:  lbs.LoadBalancerA.TFID() + ".id",
 		ListenPort:      70,
 		DestinationPort: 70,
 	}
@@ -422,10 +417,10 @@ func TestAccLoadBalancerServiceResource_ChangeListenPort(t *testing.T) {
 	resA2 := testtemplate.DeepCopy(t, resA1)
 	resA2.ListenPort = 71
 
-	resB1 := &loadbalancer.RDataService{
+	resB1 := &loadbalancerservice.RData{
 		Name:            "lb-change-lp-test",
 		Protocol:        "tcp",
-		LoadBalancerID:  lbRes.TFID() + ".id",
+		LoadBalancerID:  lbs.LoadBalancerA.TFID() + ".id",
 		ListenPort:      443,
 		DestinationPort: 443,
 	}
@@ -441,12 +436,12 @@ func TestAccLoadBalancerServiceResource_ChangeListenPort(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_load_balancer", lbRes,
+					"testdata/r/hcloud_load_balancer", lbs.LoadBalancerA,
 					"testdata/r/hcloud_load_balancer_service", resA1,
 					"testdata/r/hcloud_load_balancer_service", resB1,
 				),
 				Check: resource.ComposeTestCheckFunc(
-					testsupport.CheckResourceExists(lbRes.TFID(), loadbalancer.ByID(t, &lb)),
+					testsupport.CheckResourceExists(lbs.LoadBalancerA.TFID(), loadbalancer.ByID(t, &lb)),
 					testsupport.LiftTCF(hasService(&lb, 70)),
 					testsupport.CheckResourceAttrFunc(resA1.TFID(), "load_balancer_id", func() string {
 						return util.FormatID(lb.ID)
@@ -467,12 +462,12 @@ func TestAccLoadBalancerServiceResource_ChangeListenPort(t *testing.T) {
 
 			{ // Test Change Listenport
 				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_load_balancer", lbRes,
+					"testdata/r/hcloud_load_balancer", lbs.LoadBalancerA,
 					"testdata/r/hcloud_load_balancer_service", resA2,
 					"testdata/r/hcloud_load_balancer_service", resB2,
 				),
 				Check: resource.ComposeTestCheckFunc(
-					testsupport.CheckResourceExists(lbRes.TFID(), loadbalancer.ByID(t, &lb)),
+					testsupport.CheckResourceExists(lbs.LoadBalancerA.TFID(), loadbalancer.ByID(t, &lb)),
 					testsupport.LiftTCF(hasService(&lb, 71)),
 					testsupport.CheckResourceAttrFunc(resA2.TFID(), "load_balancer_id", func() string {
 						return util.FormatID(lb.ID)
