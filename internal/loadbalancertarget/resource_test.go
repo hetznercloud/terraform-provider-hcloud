@@ -9,6 +9,7 @@ import (
 
 	"github.com/hetznercloud/hcloud-go/v2/hcloud"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/loadbalancer"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/loadbalancernetwork"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/loadbalancertarget"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/network"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/networksubnet"
@@ -135,7 +136,7 @@ func TestAccLoadBalancerTargetResource_ServerTarget_UsePrivateIP(t *testing.T) {
 	}
 	resLoadBalancer.SetRName("test")
 
-	resLoadBalancerNetwork := &loadbalancer.RDataNetwork{
+	resLoadBalancerNetwork := &loadbalancernetwork.RData{
 		Name:                  "target-test-lb-network",
 		LoadBalancerID:        resLoadBalancer.TFID() + ".id",
 		NetworkID:             resNetwork.TFID() + ".id",
@@ -304,7 +305,7 @@ func TestAccLoadBalancerTargetResource_LabelSelectorTarget_UsePrivateIP(t *testi
 	}
 	resLoadBalancer.SetRName("test")
 
-	resLoadBalancerNetwork := &loadbalancer.RDataNetwork{
+	resLoadBalancerNetwork := &loadbalancernetwork.RData{
 		Name:                  "target-test-lb-network",
 		LoadBalancerID:        resLoadBalancer.TFID() + ".id",
 		NetworkID:             resNetwork.TFID() + ".id",

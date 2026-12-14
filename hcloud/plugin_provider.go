@@ -25,7 +25,7 @@ import (
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/inferencemodel"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/inferencetoken"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/inferencetokentype"
-	"github.com/hetznercloud/terraform-provider-hcloud/internal/loadbalancer"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/loadbalancernetwork"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/loadbalancertype"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/location"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/networkmember"
@@ -257,7 +257,7 @@ func (p *PluginProvider) DataSources(_ context.Context) []func() datasource.Data
 func (p *PluginProvider) Resources(_ context.Context) []func() resource.Resource {
 	return []func() resource.Resource{
 		inferencetoken.NewResource,
-		loadbalancer.NewNetworkResource,
+		loadbalancernetwork.NewResource,
 		primaryip.NewResource,
 		rdns.NewResource,
 		servernetwork.NewResource,
