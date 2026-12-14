@@ -54,7 +54,7 @@ resource "hcloud_floating_ip" "main" {
 
 ### Read-Only
 
-- `id` (Number) ID of the Floating IP.
+- `id` (String) ID of the Floating IP.
 - `ip_address` (String) IP address of the Floating IP.
 - `ip_network` (String) IP network of the Floating IP for IPv6 addresses. Only set if `type` is `ipv6`.
 

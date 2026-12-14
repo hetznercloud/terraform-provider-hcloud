@@ -2,6 +2,7 @@ package floatingip
 
 import (
 	"context"
+	"strconv"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -14,7 +15,7 @@ import (
 )
 
 type model struct {
-	ID               types.Int64  `tfsdk:"id"`
+	ID               types.String `tfsdk:"id"`
 	Name             types.String `tfsdk:"name"`
 	Description      types.String `tfsdk:"description"`
 	Type             types.String `tfsdk:"type"`
@@ -31,7 +32,7 @@ var _ util.ModelToTerraform[types.Object] = &model{}
 
 func (m *model) tfAttributesTypes() map[string]attr.Type {
 	return map[string]attr.Type{
-		"id":                types.Int64Type,
+		"id":                types.StringType,
 		"name":              types.StringType,
 		"description":       types.StringType,
 		"type":              types.StringType,
@@ -52,7 +53,7 @@ func (m *model) FromAPI(ctx context.Context, hc *hcloud.FloatingIP) diag.Diagnos
 	var diags diag.Diagnostics
 	var newDiags diag.Diagnostics
 
-	m.ID = types.Int64Value(hc.ID)
+	m.ID = types.StringValue(strconv.FormatInt(hc.ID, 10))
 	m.Name = types.StringValue(hc.Name)
 	m.Description = types.StringValue(hc.Description)
 	m.Type = types.StringValue(string(hc.Type))

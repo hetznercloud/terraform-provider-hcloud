@@ -10,7 +10,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -58,11 +57,11 @@ See the [Floating IP API documentation](https://docs.hetzner.cloud/reference/clo
 `)
 
 	resp.Schema.Attributes = map[string]schema.Attribute{
-		"id": schema.Int64Attribute{
+		"id": schema.StringAttribute{
 			MarkdownDescription: "ID of the Floating IP.",
 			Computed:            true,
-			PlanModifiers: []planmodifier.Int64{
-				int64planmodifier.UseStateForUnknown(),
+			PlanModifiers: []planmodifier.String{
+				stringplanmodifier.UseStateForUnknown(),
 			},
 		},
 		"name": schema.StringAttribute{
@@ -176,7 +175,7 @@ func (r *Resource) Create(ctx context.Context, req resource.CreateRequest, resp 
 	// Make sure to save the ID immediately so we can recover if the process stops after
 	// this call. Terraform marks the resource as "tainted", so it can be deleted and no
 	// surprise "duplicate resource" errors happen.
-	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.Int64Value(result.FloatingIP.ID))...)
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(strconv.FormatInt(result.FloatingIP.ID, 10)))...)
 
 	resp.Diagnostics.Append(hcloudutil.SettleActions(ctx, &r.client.Action, result.Action)...)
 	if resp.Diagnostics.HasError() {
@@ -226,7 +225,13 @@ func (r *Resource) Read(ctx context.Context, req resource.ReadRequest, resp *res
 		return
 	}
 
-	in, _, err := r.client.FloatingIP.GetByID(ctx, data.ID.ValueInt64())
+	dataID, err := strconv.ParseInt(data.ID.ValueString(), 10, 64)
+	if err != nil {
+		resp.Diagnostics.AddError("Failed to parse ID attribute", err.Error())
+		return
+	}
+
+	in, _, err := r.client.FloatingIP.GetByID(ctx, dataID)
 	if err != nil {
 		resp.Diagnostics.Append(hcloudutil.APIErrorDiagnostics(err)...)
 		return
@@ -259,7 +264,12 @@ func (r *Resource) Update(ctx context.Context, req resource.UpdateRequest, resp 
 		return
 	}
 
-	floatingIP := &hcloud.FloatingIP{ID: data.ID.ValueInt64()}
+	dataID, err := strconv.ParseInt(data.ID.ValueString(), 10, 64)
+	if err != nil {
+		resp.Diagnostics.AddError("Failed to parse ID attribute", err.Error())
+		return
+	}
+	floatingIP := &hcloud.FloatingIP{ID: dataID}
 
 	// Action: Delete Protection
 	if !plan.DeleteProtection.IsUnknown() && !plan.DeleteProtection.Equal(data.DeleteProtection) {
@@ -344,7 +354,13 @@ func (r *Resource) Delete(ctx context.Context, req resource.DeleteRequest, resp 
 		return
 	}
 
-	floatingIP, _, err := r.client.FloatingIP.GetByID(ctx, data.ID.ValueInt64())
+	dataID, err := strconv.ParseInt(data.ID.ValueString(), 10, 64)
+	if err != nil {
+		resp.Diagnostics.AddError("Failed to parse ID attribute", err.Error())
+		return
+	}
+
+	floatingIP, _, err := r.client.FloatingIP.GetByID(ctx, dataID)
 	if err != nil {
 		resp.Diagnostics.Append(hcloudutil.APIErrorDiagnostics(err)...)
 		return
@@ -386,13 +402,12 @@ func (r *Resource) Delete(ctx context.Context, req resource.DeleteRequest, resp 
 }
 
 func (r *Resource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
-	id, err := strconv.ParseInt(req.ID, 10, 64)
-	if err != nil {
+	if _, err := strconv.ParseInt(req.ID, 10, 64); err != nil {
 		resp.Diagnostics.Append(util.InvalidImportID("$FLOATING_IP_ID", req.ID))
 		return
 	}
 
-	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), id)...)
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), req.ID)...)
 }
 
 // serverIDFromAPI returns the server_id to store in state.

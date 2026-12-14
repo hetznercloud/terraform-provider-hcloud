@@ -34,7 +34,7 @@ resource "hcloud_floating_ip_assignment" "main" {
 
 ### Optional
 
-- `id` (Number) ID of the Floating IP.
+- `id` (String) ID of the Floating IP.
 - `ip_address` (String) IP address of the Floating IP.
 - `name` (String) Name of the Floating IP.
 - `selector` (String, Deprecated) Filter results using a [Label Selector](https://docs.hetzner.cloud/reference/cloud#label-selector).
