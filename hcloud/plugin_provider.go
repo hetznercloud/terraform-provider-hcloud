@@ -32,6 +32,7 @@ import (
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/primaryip"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/rdns"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/server"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/servernetwork"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/servertype"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/sshkey"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/storagebox"
@@ -259,7 +260,7 @@ func (p *PluginProvider) Resources(_ context.Context) []func() resource.Resource
 		loadbalancer.NewNetworkResource,
 		primaryip.NewResource,
 		rdns.NewResource,
-		server.NewNetworkResource,
+		servernetwork.NewResource,
 		sshkey.NewResource,
 		storagebox.NewResource,
 		storageboxsnapshot.NewResource,

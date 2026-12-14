@@ -1,4 +1,4 @@
-package server_test
+package servernetwork_test
 
 import (
 	"fmt"
@@ -15,6 +15,7 @@ import (
 	"github.com/hetznercloud/hcloud-go/v2/hcloud"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/network"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/server"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/servernetwork"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/sshkey"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/teste2e"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/testmux"
@@ -34,7 +35,7 @@ func TestAccServerNetworkResource_NetworkID(t *testing.T) {
 	srvs := server.NewBlueprint(t).WithSSHKeys(sks)
 	ntws := network.NewBlueprint(t)
 
-	res1 := &server.RDataNetwork{
+	res1 := &servernetwork.RData{
 		Name:      "attachment",
 		ServerID:  srvs.ServerA.TFID() + ".id",
 		NetworkID: ntws.NetworkA.TFID() + ".id",
@@ -45,7 +46,7 @@ func TestAccServerNetworkResource_NetworkID(t *testing.T) {
 	res1.SetRName("attachment")
 
 	// Remove alias ips
-	res2 := &server.RDataNetwork{
+	res2 := &servernetwork.RData{
 		Name:      res1.Name,
 		ServerID:  res1.ServerID,
 		NetworkID: res1.NetworkID,
@@ -55,7 +56,7 @@ func TestAccServerNetworkResource_NetworkID(t *testing.T) {
 	res2.SetRName("attachment")
 
 	// Add other alias ips
-	res3 := &server.RDataNetwork{
+	res3 := &servernetwork.RData{
 		Name:      res1.Name,
 		ServerID:  res1.ServerID,
 		NetworkID: res1.NetworkID,
@@ -186,7 +187,7 @@ func TestAccServerNetworkResource_SubnetID(t *testing.T) {
 	srvs := server.NewBlueprint(t).WithSSHKeys(sks)
 	ntws := network.NewBlueprint(t)
 
-	res1 := &server.RDataNetwork{
+	res1 := &servernetwork.RData{
 		Name:     "attachment",
 		ServerID: srvs.ServerA.TFID() + ".id",
 		SubNetID: ntws.SubnetA2.TFID() + ".id",
@@ -194,7 +195,7 @@ func TestAccServerNetworkResource_SubnetID(t *testing.T) {
 	res1.SetRName("attachment")
 
 	// Remove alias ips
-	res2 := &server.RDataNetwork{
+	res2 := &servernetwork.RData{
 		Name:     res1.Name,
 		ServerID: res1.ServerID,
 		SubNetID: res1.SubNetID,

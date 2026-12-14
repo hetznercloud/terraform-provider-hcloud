@@ -106,25 +106,6 @@ func (d *RData) TFID() string {
 	return fmt.Sprintf("%s.%s", ResourceType, d.RName())
 }
 
-// RDataNetwork defines the fields for the "testdata/r/hcloud_server_network"
-// template.
-type RDataNetwork struct {
-	testtemplate.DataCommon
-
-	Name      string
-	ServerID  string
-	NetworkID string
-	SubNetID  string
-	IP        string
-	AliasIPs  []string
-	DependsOn []string
-}
-
-// TFID returns the resource identifier.
-func (d *RDataNetwork) TFID() string {
-	return fmt.Sprintf("%s.%s", NetworkResourceType, d.RName())
-}
-
 // AData defines the fields for the "testdata/a/hcloud_server"
 // template.
 type AData struct {

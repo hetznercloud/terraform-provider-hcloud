@@ -13,6 +13,7 @@ import (
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/networkmember"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/primaryip"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/server"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/servernetwork"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/sshkey"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/teste2e"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/testmux"
@@ -27,7 +28,7 @@ func TestAccNetworkMemberDataSourceList(t *testing.T) {
 	srvs := server.NewBlueprint(t).WithSSHKeys(sks)
 	ntws := network.NewBlueprint(t)
 
-	res := &server.RDataNetwork{
+	res := &servernetwork.RData{
 		Name:     "attachment",
 		ServerID: srvs.ServerA.TFID() + ".id",
 		SubNetID: ntws.SubnetA1.TFID() + ".id",

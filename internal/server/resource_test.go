@@ -1941,3 +1941,20 @@ func TestToPublicNetField(t *testing.T) {
 		require.Equal(t, false, got)
 	})
 }
+
+func hasServerNetwork(t *testing.T, s *hcloud.Server, nw *hcloud.Network, ips ...string) func() error {
+	return func() error {
+		attachment := s.PrivateNetFor(nw)
+		if !assert.NotNil(t, attachment, "server has no private network") {
+			return nil
+		}
+		assert.Contains(t, ips, attachment.IP.String())
+		if len(ips) > 1 {
+			for _, aliasIP := range attachment.Aliases {
+				assert.Contains(t, ips, aliasIP.String())
+			}
+		}
+
+		return nil
+	}
+}
