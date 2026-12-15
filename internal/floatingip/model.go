@@ -45,10 +45,6 @@ func (m *modelBase) tfAttributesTypes() map[string]attr.Type {
 	}
 }
 
-func (m *modelBase) tfType() attr.Type {
-	return basetypes.ObjectType{AttrTypes: m.tfAttributesTypes()}
-}
-
 func (m *modelBase) FromAPI(ctx context.Context, hc *hcloud.FloatingIP) diag.Diagnostics {
 	var diags diag.Diagnostics
 	var newDiags diag.Diagnostics
