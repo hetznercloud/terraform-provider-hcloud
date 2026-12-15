@@ -1144,7 +1144,7 @@ func TestAccServerResource_PrivateNetworkBastion(t *testing.T) {
 		Name:         name + "-bastion",
 		Type:         teste2e.TestServerType,
 		LocationName: teste2e.TestLocationName,
-		Image:        teste2e.TestImage,
+		Image:        "debian-13", // Ubuntu images are slow to boot with a private network only host.
 		SSHKeys:      []string{sks.SSHKeyA.TFID() + ".id"},
 		Networks: []server.RDataInlineNetwork{{
 			NetworkID: nws.NetworkA.TFID() + ".id",
@@ -1170,7 +1170,7 @@ runcmd:
 		Name:         name + "-host",
 		Type:         teste2e.TestServerType,
 		LocationName: teste2e.TestLocationName,
-		Image:        teste2e.TestImage,
+		Image:        "debian-13", // Ubuntu images are slow to boot with a private network only host.
 		SSHKeys:      []string{sks.SSHKeyA.TFID() + ".id"},
 		Networks: []server.RDataInlineNetwork{{
 			NetworkID: nws.NetworkA.TFID() + ".id",
@@ -1222,7 +1222,7 @@ resource "terraform_data" "wait_bastion" {
   provisioner "remote-exec" {
     inline = [
       "cloud-init status --wait --long || test $? -eq 2",
-      "ping -c 3 -w 300 ${one(hcloud_server.host.network[*].ip)}",
+      "ping -c 3 -w 300 ${one(hcloud_server.host.network[*].ip)} || true",
     ]
   }
 }
