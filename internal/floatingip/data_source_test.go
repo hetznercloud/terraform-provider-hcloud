@@ -85,9 +85,9 @@ func TestAccFloatingIPDataSource(t *testing.T) {
 	}
 	byLabel2.SetRName("by_label_ipv4")
 
-	configStateChecks1 := func(tfID string, fip *hcloud.FloatingIP) []statecheck.StateCheck {
+	configStateChecks1 := func(tfID string) []statecheck.StateCheck {
 		return []statecheck.StateCheck{
-			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("id"), testsupport.Int64ExactFromFunc(func() int64 { return fip.ID })),
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("id"), testsupport.Int64ExactFromFunc(func() int64 { return hcFloatingIP1.ID })),
 			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("name"), knownvalue.StringExact(fmt.Sprintf("main-ipv6--%d", tmplMan.RandInt))),
 			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("type"), knownvalue.StringExact("ipv6")),
 			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("home_location"), knownvalue.StringExact(teste2e.TestLocationName)),
@@ -98,9 +98,9 @@ func TestAccFloatingIPDataSource(t *testing.T) {
 		}
 	}
 
-	configStateChecks2 := func(tfID string, fip *hcloud.FloatingIP) []statecheck.StateCheck {
+	configStateChecks2 := func(tfID string) []statecheck.StateCheck {
 		return []statecheck.StateCheck{
-			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("id"), testsupport.Int64ExactFromFunc(func() int64 { return fip.ID })),
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("id"), testsupport.Int64ExactFromFunc(func() int64 { return hcFloatingIP2.ID })),
 			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("name"), knownvalue.StringExact(fmt.Sprintf("main-ipv4--%d", tmplMan.RandInt))),
 			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("type"), knownvalue.StringExact("ipv4")),
 			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("home_location"), knownvalue.StringExact(teste2e.TestLocationName)),
@@ -146,15 +146,15 @@ func TestAccFloatingIPDataSource(t *testing.T) {
 					"testdata/d/hcloud_floating_ip", byLabel2,
 				),
 				ConfigStateChecks: slices.Concat(
-					configStateChecks1(byID1.TFID(), &hcFloatingIP1),
-					configStateChecks1(byName1.TFID(), &hcFloatingIP1),
-					configStateChecks1(byIPAddr1.TFID(), &hcFloatingIP1),
-					configStateChecks1(byLabel1.TFID(), &hcFloatingIP1),
+					configStateChecks1(byID1.TFID()),
+					configStateChecks1(byName1.TFID()),
+					configStateChecks1(byIPAddr1.TFID()),
+					configStateChecks1(byLabel1.TFID()),
 
-					configStateChecks2(byID2.TFID(), &hcFloatingIP2),
-					configStateChecks2(byName2.TFID(), &hcFloatingIP2),
-					configStateChecks2(byIPAddr2.TFID(), &hcFloatingIP2),
-					configStateChecks2(byLabel2.TFID(), &hcFloatingIP2),
+					configStateChecks2(byID2.TFID()),
+					configStateChecks2(byName2.TFID()),
+					configStateChecks2(byIPAddr2.TFID()),
+					configStateChecks2(byLabel2.TFID()),
 				),
 			},
 		},
