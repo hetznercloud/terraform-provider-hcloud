@@ -8,9 +8,11 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/knownvalue"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/statecheck"
 	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
 
+	"github.com/hetznercloud/hcloud-go/v2/hcloud"
 	"github.com/hetznercloud/hcloud-go/v2/hcloud/exp/kit/randutil"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/floatingip"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/teste2e"
@@ -21,6 +23,9 @@ import (
 
 func TestAccFloatingIPDataSource(t *testing.T) {
 	tmplMan := testtemplate.Manager{}
+
+	var hcFloatingIP1 hcloud.FloatingIP
+	var hcFloatingIP2 hcloud.FloatingIP
 
 	res1 := &floatingip.RData{
 		Name:             "main-ipv6",
@@ -80,8 +85,9 @@ func TestAccFloatingIPDataSource(t *testing.T) {
 	}
 	byLabel2.SetRName("by_label_ipv4")
 
-	configStateChecks1 := func(tfID string) []statecheck.StateCheck {
+	configStateChecks1 := func(tfID string, fip *hcloud.FloatingIP) []statecheck.StateCheck {
 		return []statecheck.StateCheck{
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("id"), testsupport.Int64ExactFromFunc(func() int64 { return fip.ID })),
 			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("name"), knownvalue.StringExact(fmt.Sprintf("main-ipv6--%d", tmplMan.RandInt))),
 			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("type"), knownvalue.StringExact("ipv6")),
 			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("home_location"), knownvalue.StringExact(teste2e.TestLocationName)),
@@ -92,8 +98,9 @@ func TestAccFloatingIPDataSource(t *testing.T) {
 		}
 	}
 
-	configStateChecks2 := func(tfID string) []statecheck.StateCheck {
+	configStateChecks2 := func(tfID string, fip *hcloud.FloatingIP) []statecheck.StateCheck {
 		return []statecheck.StateCheck{
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("id"), testsupport.Int64ExactFromFunc(func() int64 { return fip.ID })),
 			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("name"), knownvalue.StringExact(fmt.Sprintf("main-ipv4--%d", tmplMan.RandInt))),
 			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("type"), knownvalue.StringExact("ipv4")),
 			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("home_location"), knownvalue.StringExact(teste2e.TestLocationName)),
@@ -107,12 +114,22 @@ func TestAccFloatingIPDataSource(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 teste2e.PreCheck(t),
 		ProtoV6ProviderFactories: testmux.ProtoV6ProviderFactories(),
-		CheckDestroy:             testsupport.CheckResourcesDestroyed(floatingip.ResourceType, floatingip.ByID(t, nil)),
+		CheckDestroy:             testsupport.CheckAPIResourceAllAbsent(floatingip.ResourceType, floatingip.GetAPIResource()),
 		Steps: []resource.TestStep{
 			{
 				Config: tmplMan.Render(t,
 					"testdata/r/hcloud_floating_ip", res1,
 					"testdata/r/hcloud_floating_ip", res2,
+				),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(res1.TFID(), plancheck.ResourceActionCreate),
+						plancheck.ExpectResourceAction(res2.TFID(), plancheck.ResourceActionCreate),
+					},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					testsupport.CheckAPIResourcePresent(res1.TFID(), testsupport.CopyAPIResource(&hcFloatingIP1, floatingip.GetAPIResource())),
+					testsupport.CheckAPIResourcePresent(res2.TFID(), testsupport.CopyAPIResource(&hcFloatingIP2, floatingip.GetAPIResource())),
 				),
 			},
 			{
@@ -129,15 +146,15 @@ func TestAccFloatingIPDataSource(t *testing.T) {
 					"testdata/d/hcloud_floating_ip", byLabel2,
 				),
 				ConfigStateChecks: slices.Concat(
-					configStateChecks1(byID1.TFID()),
-					configStateChecks1(byName1.TFID()),
-					configStateChecks1(byIPAddr1.TFID()),
-					configStateChecks1(byLabel1.TFID()),
+					configStateChecks1(byID1.TFID(), &hcFloatingIP1),
+					configStateChecks1(byName1.TFID(), &hcFloatingIP1),
+					configStateChecks1(byIPAddr1.TFID(), &hcFloatingIP1),
+					configStateChecks1(byLabel1.TFID(), &hcFloatingIP1),
 
-					configStateChecks2(byID2.TFID()),
-					configStateChecks2(byName2.TFID()),
-					configStateChecks2(byIPAddr2.TFID()),
-					configStateChecks2(byLabel2.TFID()),
+					configStateChecks2(byID2.TFID(), &hcFloatingIP2),
+					configStateChecks2(byName2.TFID(), &hcFloatingIP2),
+					configStateChecks2(byIPAddr2.TFID(), &hcFloatingIP2),
+					configStateChecks2(byLabel2.TFID(), &hcFloatingIP2),
 				),
 			},
 		},

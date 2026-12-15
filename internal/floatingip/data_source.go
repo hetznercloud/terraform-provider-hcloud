@@ -3,7 +3,6 @@ package floatingip
 import (
 	"context"
 	"maps"
-	"strconv"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/datasourcevalidator"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -22,7 +21,7 @@ const DataSourceType = "hcloud_floating_ip"
 
 func getCommonDataSourceSchema(readOnly bool) map[string]schema.Attribute {
 	return map[string]schema.Attribute{
-		"id": schema.StringAttribute{
+		"id": schema.Int64Attribute{
 			MarkdownDescription: "ID of the Floating IP.",
 			Optional:            !readOnly,
 			Computed:            readOnly,
@@ -145,13 +144,7 @@ func (d *DataSource) Read(ctx context.Context, req datasource.ReadRequest, resp 
 
 	switch {
 	case !data.ID.IsNull():
-		dataID, err := strconv.ParseInt(data.ID.ValueString(), 10, 64)
-		if err != nil {
-			resp.Diagnostics.AddError("Failed to parse ID attribute", err.Error())
-			return
-		}
-
-		result, _, err = d.client.FloatingIP.GetByID(ctx, dataID)
+		result, _, err = d.client.FloatingIP.GetByID(ctx, data.ID.ValueInt64())
 		if err != nil {
 			resp.Diagnostics.Append(hcloudutil.APIErrorDiagnostics(err)...)
 			return

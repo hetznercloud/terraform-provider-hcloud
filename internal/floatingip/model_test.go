@@ -28,7 +28,7 @@ func TestModel(t *testing.T) {
 
 		o := &model{}
 		assert.Nil(t, o.FromAPI(ctx, in))
-		assert.Equal(t, "42", o.ID.ValueString())
+		assert.Equal(t, int64(42), o.ID.ValueInt64())
 		assert.Equal(t, "floating-ip", o.Name.ValueString())
 		assert.Equal(t, "ipv4", o.Type.ValueString())
 		assert.Equal(t, "131.232.99.42", o.IPAddress.ValueString())
@@ -61,7 +61,7 @@ func TestModel(t *testing.T) {
 
 		o := &model{}
 		assert.Nil(t, o.FromAPI(ctx, in))
-		assert.Equal(t, "42", o.ID.ValueString())
+		assert.Equal(t, int64(42), o.ID.ValueInt64())
 		assert.Equal(t, "floating-ip", o.Name.ValueString())
 		assert.Equal(t, "ipv6", o.Type.ValueString())
 		assert.Equal(t, "2001:db8::", o.IPAddress.ValueString())

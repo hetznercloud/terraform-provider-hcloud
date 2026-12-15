@@ -41,7 +41,7 @@ Read-Only:
 - `delete_protection` (Boolean) Whether delete protection is enabled.
 - `description` (String) Description of the Floating IP.
 - `home_location` (String) Name of the Location for the Floating IP (routing is optimized for that location). Optional if `server_id` attribute is passed. See the [Hetzner Docs](https://docs.hetzner.com/cloud/general/locations/#what-locations-are-there) for more details about locations.
-- `id` (String) ID of the Floating IP.
+- `id` (Number) ID of the Floating IP.
 - `ip_address` (String) IP address of the Floating IP.
 - `ip_network` (String) IP network of the Floating IP for IPv6 addresses. Only set if `type` is `ipv6`.
 - `labels` (Map of String) User-defined [labels](https://docs.hetzner.cloud/reference/cloud#labels) (key-value pairs) for the resource.

@@ -10,12 +10,13 @@ import (
 
 	"github.com/hetznercloud/hcloud-go/v2/hcloud"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/util"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/util/merge"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/util/resourceutil"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/util/typeutil"
 )
 
-type model struct {
-	ID               types.String `tfsdk:"id"`
+// modelBase is [model] without ID. This struct is used by both [model] and [modelStr].
+type modelBase struct {
 	Name             types.String `tfsdk:"name"`
 	Description      types.String `tfsdk:"description"`
 	Type             types.String `tfsdk:"type"`
@@ -27,12 +28,11 @@ type model struct {
 	ServerID         types.Int64  `tfsdk:"server_id"`
 }
 
-var _ util.ModelFromAPI[*hcloud.FloatingIP] = &model{}
-var _ util.ModelToTerraform[types.Object] = &model{}
+var _ util.ModelFromAPI[*hcloud.FloatingIP] = &modelBase{}
+var _ util.ModelToTerraform[types.Object] = &modelBase{}
 
-func (m *model) tfAttributesTypes() map[string]attr.Type {
+func (m *modelBase) tfAttributesTypes() map[string]attr.Type {
 	return map[string]attr.Type{
-		"id":                types.StringType,
 		"name":              types.StringType,
 		"description":       types.StringType,
 		"type":              types.StringType,
@@ -45,15 +45,14 @@ func (m *model) tfAttributesTypes() map[string]attr.Type {
 	}
 }
 
-func (m *model) tfType() attr.Type {
+func (m *modelBase) tfType() attr.Type {
 	return basetypes.ObjectType{AttrTypes: m.tfAttributesTypes()}
 }
 
-func (m *model) FromAPI(ctx context.Context, hc *hcloud.FloatingIP) diag.Diagnostics {
+func (m *modelBase) FromAPI(ctx context.Context, hc *hcloud.FloatingIP) diag.Diagnostics {
 	var diags diag.Diagnostics
 	var newDiags diag.Diagnostics
 
-	m.ID = typeutil.IDStringValue(hc.ID)
 	m.Name = types.StringValue(hc.Name)
 	m.Description = types.StringValue(hc.Description)
 	m.Type = types.StringValue(string(hc.Type))
@@ -80,6 +79,73 @@ func (m *model) FromAPI(ctx context.Context, hc *hcloud.FloatingIP) diag.Diagnos
 	return diags
 }
 
+func (m *modelBase) ToTerraform(ctx context.Context) (types.Object, diag.Diagnostics) {
+	return types.ObjectValueFrom(ctx, m.tfAttributesTypes(), m)
+}
+
+type model struct {
+	modelBase
+
+	ID types.Int64 `tfsdk:"id"`
+}
+
+var _ util.ModelFromAPI[*hcloud.FloatingIP] = &model{}
+var _ util.ModelToTerraform[types.Object] = &model{}
+
+func (m *model) tfAttributesTypes() map[string]attr.Type {
+	return merge.Maps(
+		m.modelBase.tfAttributesTypes(),
+		map[string]attr.Type{
+			"id": types.Int64Type,
+		},
+	)
+}
+
+func (m *model) tfType() attr.Type {
+	return basetypes.ObjectType{AttrTypes: m.tfAttributesTypes()}
+}
+
+func (m *model) FromAPI(ctx context.Context, hc *hcloud.FloatingIP) diag.Diagnostics {
+	var diags diag.Diagnostics
+
+	diags.Append(m.modelBase.FromAPI(ctx, hc)...)
+	m.ID = types.Int64Value(hc.ID)
+
+	return diags
+}
+
 func (m *model) ToTerraform(ctx context.Context) (types.Object, diag.Diagnostics) {
+	return types.ObjectValueFrom(ctx, m.tfAttributesTypes(), m)
+}
+
+// modelStr is [model] with a string ID (instead of int64 ID).
+type modelStr struct {
+	modelBase
+
+	ID types.String `tfsdk:"id"`
+}
+
+var _ util.ModelFromAPI[*hcloud.FloatingIP] = &modelStr{}
+var _ util.ModelToTerraform[types.Object] = &modelStr{}
+
+func (m *modelStr) tfAttributesTypes() map[string]attr.Type {
+	return merge.Maps(
+		m.modelBase.tfAttributesTypes(),
+		map[string]attr.Type{
+			"id": types.StringType,
+		},
+	)
+}
+
+func (m *modelStr) FromAPI(ctx context.Context, hc *hcloud.FloatingIP) diag.Diagnostics {
+	var diags diag.Diagnostics
+
+	diags.Append(m.modelBase.FromAPI(ctx, hc)...)
+	m.ID = typeutil.IDStringValue(hc.ID)
+
+	return diags
+}
+
+func (m *modelStr) ToTerraform(ctx context.Context) (types.Object, diag.Diagnostics) {
 	return types.ObjectValueFrom(ctx, m.tfAttributesTypes(), m)
 }
