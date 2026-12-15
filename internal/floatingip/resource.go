@@ -18,6 +18,7 @@ import (
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/util"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/util/hcloudutil"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/util/resourceutil"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/util/typeutil"
 )
 
 const ResourceType = "hcloud_floating_ip"
@@ -175,7 +176,7 @@ func (r *Resource) Create(ctx context.Context, req resource.CreateRequest, resp 
 	// Make sure to save the ID immediately so we can recover if the process stops after
 	// this call. Terraform marks the resource as "tainted", so it can be deleted and no
 	// surprise "duplicate resource" errors happen.
-	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(strconv.FormatInt(result.FloatingIP.ID, 10)))...)
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), typeutil.IDStringValue(result.FloatingIP.ID))...)
 
 	resp.Diagnostics.Append(hcloudutil.SettleActions(ctx, &r.client.Action, result.Action)...)
 	if resp.Diagnostics.HasError() {
@@ -225,9 +226,9 @@ func (r *Resource) Read(ctx context.Context, req resource.ReadRequest, resp *res
 		return
 	}
 
-	dataID, err := strconv.ParseInt(data.ID.ValueString(), 10, 64)
-	if err != nil {
-		resp.Diagnostics.AddError("Failed to parse ID attribute", err.Error())
+	dataID, newDiags := typeutil.ParseID(data.ID)
+	resp.Diagnostics.Append(newDiags...)
+	if resp.Diagnostics.HasError() {
 		return
 	}
 
@@ -264,9 +265,9 @@ func (r *Resource) Update(ctx context.Context, req resource.UpdateRequest, resp 
 		return
 	}
 
-	dataID, err := strconv.ParseInt(data.ID.ValueString(), 10, 64)
-	if err != nil {
-		resp.Diagnostics.AddError("Failed to parse ID attribute", err.Error())
+	dataID, newDiags := typeutil.ParseID(data.ID)
+	resp.Diagnostics.Append(newDiags...)
+	if resp.Diagnostics.HasError() {
 		return
 	}
 	floatingIP := &hcloud.FloatingIP{ID: dataID}
@@ -354,9 +355,9 @@ func (r *Resource) Delete(ctx context.Context, req resource.DeleteRequest, resp 
 		return
 	}
 
-	dataID, err := strconv.ParseInt(data.ID.ValueString(), 10, 64)
-	if err != nil {
-		resp.Diagnostics.AddError("Failed to parse ID attribute", err.Error())
+	dataID, newDiags := typeutil.ParseID(data.ID)
+	resp.Diagnostics.Append(newDiags...)
+	if resp.Diagnostics.HasError() {
 		return
 	}
 

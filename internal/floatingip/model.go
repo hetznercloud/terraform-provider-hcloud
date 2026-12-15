@@ -2,7 +2,6 @@ package floatingip
 
 import (
 	"context"
-	"strconv"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -12,6 +11,7 @@ import (
 	"github.com/hetznercloud/hcloud-go/v2/hcloud"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/util"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/util/resourceutil"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/util/typeutil"
 )
 
 type model struct {
@@ -53,7 +53,7 @@ func (m *model) FromAPI(ctx context.Context, hc *hcloud.FloatingIP) diag.Diagnos
 	var diags diag.Diagnostics
 	var newDiags diag.Diagnostics
 
-	m.ID = types.StringValue(strconv.FormatInt(hc.ID, 10))
+	m.ID = typeutil.IDStringValue(hc.ID)
 	m.Name = types.StringValue(hc.Name)
 	m.Description = types.StringValue(hc.Description)
 	m.Type = types.StringValue(string(hc.Type))

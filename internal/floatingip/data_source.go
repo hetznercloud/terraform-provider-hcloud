@@ -6,12 +6,10 @@ import (
 	"strconv"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/datasourcevalidator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/hetznercloud/hcloud-go/v2/hcloud"
@@ -111,11 +109,6 @@ See the [Floating IPs API documentation](https://docs.hetzner.cloud/reference/cl
 			MarkdownDescription: "Filter results using a [Label Selector](https://docs.hetzner.cloud/reference/cloud#label-selector).",
 			DeprecationMessage:  "Please use the with_selector property instead.",
 			Optional:            true,
-			Validators: []validator.String{
-				stringvalidator.ConflictsWith(
-					path.MatchRelative().AtParent().AtName("with_selector"),
-				),
-			},
 		},
 	})
 }

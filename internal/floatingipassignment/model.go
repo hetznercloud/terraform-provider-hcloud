@@ -2,7 +2,6 @@ package floatingipassignment
 
 import (
 	"context"
-	"strconv"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -10,6 +9,7 @@ import (
 
 	"github.com/hetznercloud/hcloud-go/v2/hcloud"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/util"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/util/typeutil"
 )
 
 type model struct {
@@ -32,7 +32,7 @@ func (m *model) tfAttributesTypes() map[string]attr.Type {
 func (m *model) FromAPI(_ context.Context, hc *hcloud.FloatingIP) diag.Diagnostics {
 	var diags diag.Diagnostics
 
-	m.ID = types.StringValue(strconv.FormatInt(hc.ID, 10))
+	m.ID = typeutil.IDStringValue(hc.ID)
 	m.FloatingIPID = types.Int64Value(hc.ID)
 	if hc.Server != nil {
 		m.ServerID = types.Int64Value(hc.Server.ID)

@@ -11,11 +11,11 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/hetznercloud/hcloud-go/v2/hcloud"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/util"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/util/hcloudutil"
+	"github.com/hetznercloud/terraform-provider-hcloud/internal/util/typeutil"
 )
 
 const ResourceType = "hcloud_floating_ip_assignment"
@@ -100,7 +100,7 @@ func (r *Resource) Create(ctx context.Context, req resource.CreateRequest, resp 
 
 	// Since a floating ip can only be assigned to one server
 	// we can use the floating ip id as id in state
-	data.ID = types.StringValue(strconv.FormatInt(data.FloatingIPID.ValueInt64(), 10))
+	data.ID = typeutil.IDStringValue(data.FloatingIPID.ValueInt64())
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -111,9 +111,9 @@ func (r *Resource) Read(ctx context.Context, req resource.ReadRequest, resp *res
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	dataID, err := strconv.ParseInt(data.ID.ValueString(), 10, 64)
-	if err != nil {
-		resp.Diagnostics.AddError("Failed to parse ID attribute", err.Error())
+	dataID, newDiags := typeutil.ParseID(data.ID)
+	resp.Diagnostics.Append(newDiags...)
+	if resp.Diagnostics.HasError() {
 		return
 	}
 
