@@ -23,6 +23,8 @@ type DData struct {
 	VolumeID      string
 	VolumeName    string
 	LabelSelector string
+
+	Raw string
 }
 
 func (d *DData) TFID() string {
@@ -33,6 +35,8 @@ type DDataList struct {
 	testtemplate.DataCommon
 
 	LabelSelector string
+
+	Raw string
 }
 
 func (d *DDataList) TFID() string {

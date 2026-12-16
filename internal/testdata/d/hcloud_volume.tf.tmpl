@@ -4,4 +4,7 @@ data "hcloud_volume" "{{ .RName }}" {
   {{ if .VolumeID -}}   id            = {{ .VolumeID }}{{ end -}}
   {{ if .VolumeName -}} name          = {{ .VolumeName }}{{ end -}}
   {{ if .LabelSelector -}}    with_selector = "{{ .LabelSelector }}"{{ end }}
+{{- if .Raw }}
+{{ .Raw | indent 2 }}
+{{- end }}
 }
