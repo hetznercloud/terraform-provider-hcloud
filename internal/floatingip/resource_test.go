@@ -11,6 +11,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
 
 	"github.com/hetznercloud/hcloud-go/v2/hcloud"
+	"github.com/hetznercloud/hcloud-go/v2/hcloud/exp/kit/randutil"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/floatingip"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/server"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/sshkey"
@@ -207,15 +208,18 @@ func TestAccFloatingIPResource_Server(t *testing.T) {
 	srvs := server.NewBlueprint(t).WithSSHKeys(sks)
 
 	resA1 := &floatingip.RData{
-		Name:     "floating-ipv6",
-		Type:     "ipv6",
-		ServerID: srvs.ServerA.TFID() + ".id",
+		Name: "floating-ipv6",
+		Type: "ipv6",
+		// Create with both server_id and home_location
+		HomeLocationName: teste2e.TestLocationName,
+		ServerID:         srvs.ServerA.TFID() + ".id",
 	}
 	resA1.SetRName("ipv6")
 
 	resB1 := &floatingip.RData{
-		Name:     "floating-ipv4",
-		Type:     "ipv4",
+		Name: "floating-ipv4",
+		Type: "ipv4",
+		// Create with server_id only (without home_location)
 		ServerID: srvs.ServerA.TFID() + ".id",
 	}
 	resB1.SetRName("ipv4")
@@ -226,6 +230,7 @@ func TestAccFloatingIPResource_Server(t *testing.T) {
 
 	resB3 := testtemplate.DeepCopy(t, resB1)
 	resB3.ServerID = srvs.ServerB.TFID() + ".id"
+	resB3.HomeLocationName = teste2e.TestLocationName
 
 	// Set Server ID to 0 (should cause unassign)
 	resA4 := testtemplate.DeepCopy(t, resA3)
@@ -386,6 +391,59 @@ func TestAccFloatingIPResource_Server(t *testing.T) {
 					statecheck.ExpectKnownValue(resB6.TFID(), tfjsonpath.New("type"), knownvalue.StringExact(resB6.Type)),
 					statecheck.ExpectKnownValue(resB6.TFID(), tfjsonpath.New("server_id"), testsupport.Int64ExactFromFunc(func() int64 { return hcServerB.ID })),
 				},
+			},
+		},
+	})
+}
+
+func TestAccFloatingIPResource_UpgradePluginFramework(t *testing.T) {
+	tmplMan := testtemplate.Manager{}
+
+	resA := &floatingip.RData{
+		Name:             "floating-ipv6",
+		Type:             "ipv6",
+		Description:      randutil.GenerateID(),
+		HomeLocationName: teste2e.TestLocationName,
+		Labels:           map[string]string{"key": "value"},
+	}
+	resA.SetRName("ipv6")
+
+	resB := &floatingip.RData{
+		Name:             "floating-ipv4",
+		Type:             "ipv4",
+		Description:      randutil.GenerateID(),
+		HomeLocationName: teste2e.TestLocationName,
+		Labels:           map[string]string{"key": "value"},
+	}
+	resB.SetRName("ipv4")
+
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:     teste2e.PreCheck(t),
+		CheckDestroy: testsupport.CheckAPIResourceAllAbsent(floatingip.ResourceType, floatingip.GetAPIResource()),
+		Steps: []resource.TestStep{
+			{
+				ExternalProviders: map[string]resource.ExternalProvider{
+					"hcloud": {
+						VersionConstraint: "1.71.0",
+						Source:            "hetznercloud/hcloud",
+					},
+				},
+				Config: tmplMan.Render(t,
+					"testdata/r/hcloud_floating_ip", resA,
+					"testdata/r/hcloud_floating_ip", resB,
+					"testdata/r/terraform_data_resource", resA,
+					"testdata/r/terraform_data_resource", resB,
+				),
+			},
+			{
+				ProtoV6ProviderFactories: testmux.ProtoV6ProviderFactories(),
+				Config: tmplMan.Render(t,
+					"testdata/r/hcloud_floating_ip", resA,
+					"testdata/r/hcloud_floating_ip", resB,
+					"testdata/r/terraform_data_resource", resA,
+					"testdata/r/terraform_data_resource", resB,
+				),
+				PlanOnly: true,
 			},
 		},
 	})

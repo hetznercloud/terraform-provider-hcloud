@@ -8,9 +8,11 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/knownvalue"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/statecheck"
 	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
 
+	"github.com/hetznercloud/hcloud-go/v2/hcloud"
 	"github.com/hetznercloud/hcloud-go/v2/hcloud/exp/kit/randutil"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/floatingip"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/teste2e"
@@ -21,6 +23,9 @@ import (
 
 func TestAccFloatingIPDataSource(t *testing.T) {
 	tmplMan := testtemplate.Manager{}
+
+	var hcFloatingIP1 hcloud.FloatingIP
+	var hcFloatingIP2 hcloud.FloatingIP
 
 	res1 := &floatingip.RData{
 		Name:             "main-ipv6",
@@ -82,6 +87,7 @@ func TestAccFloatingIPDataSource(t *testing.T) {
 
 	configStateChecks1 := func(tfID string) []statecheck.StateCheck {
 		return []statecheck.StateCheck{
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("id"), testsupport.Int64ExactFromFunc(func() int64 { return hcFloatingIP1.ID })),
 			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("name"), knownvalue.StringExact(fmt.Sprintf("main-ipv6--%d", tmplMan.RandInt))),
 			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("type"), knownvalue.StringExact("ipv6")),
 			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("home_location"), knownvalue.StringExact(teste2e.TestLocationName)),
@@ -94,6 +100,7 @@ func TestAccFloatingIPDataSource(t *testing.T) {
 
 	configStateChecks2 := func(tfID string) []statecheck.StateCheck {
 		return []statecheck.StateCheck{
+			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("id"), testsupport.Int64ExactFromFunc(func() int64 { return hcFloatingIP2.ID })),
 			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("name"), knownvalue.StringExact(fmt.Sprintf("main-ipv4--%d", tmplMan.RandInt))),
 			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("type"), knownvalue.StringExact("ipv4")),
 			statecheck.ExpectKnownValue(tfID, tfjsonpath.New("home_location"), knownvalue.StringExact(teste2e.TestLocationName)),
@@ -107,12 +114,22 @@ func TestAccFloatingIPDataSource(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 teste2e.PreCheck(t),
 		ProtoV6ProviderFactories: testmux.ProtoV6ProviderFactories(),
-		CheckDestroy:             testsupport.CheckResourcesDestroyed(floatingip.ResourceType, floatingip.ByID(t, nil)),
+		CheckDestroy:             testsupport.CheckAPIResourceAllAbsent(floatingip.ResourceType, floatingip.GetAPIResource()),
 		Steps: []resource.TestStep{
 			{
 				Config: tmplMan.Render(t,
 					"testdata/r/hcloud_floating_ip", res1,
 					"testdata/r/hcloud_floating_ip", res2,
+				),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(res1.TFID(), plancheck.ResourceActionCreate),
+						plancheck.ExpectResourceAction(res2.TFID(), plancheck.ResourceActionCreate),
+					},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					testsupport.CheckAPIResourcePresent(res1.TFID(), testsupport.CopyAPIResource(&hcFloatingIP1, floatingip.GetAPIResource())),
+					testsupport.CheckAPIResourcePresent(res2.TFID(), testsupport.CopyAPIResource(&hcFloatingIP2, floatingip.GetAPIResource())),
 				),
 			},
 			{
@@ -139,56 +156,6 @@ func TestAccFloatingIPDataSource(t *testing.T) {
 					configStateChecks2(byIPAddr2.TFID()),
 					configStateChecks2(byLabel2.TFID()),
 				),
-			},
-		},
-	})
-}
-
-func TestAccFloatingIPDataSourceList(t *testing.T) {
-	res := &floatingip.RData{
-		Name:             "main",
-		Type:             "ipv6",
-		HomeLocationName: teste2e.TestLocationName,
-		Labels:           map[string]string{"key": randutil.GenerateID()},
-	}
-	res.SetRName("main")
-
-	byLabel := &floatingip.DDataList{
-		LabelSelector: fmt.Sprintf("key=%s", res.Labels["key"]),
-		Raw:           fmt.Sprintf("depends_on = [%s]", res.TFID()),
-	}
-	byLabel.SetRName("by_label")
-
-	all := &floatingip.DDataList{}
-	all.SetRName("all")
-
-	tmplMan := testtemplate.Manager{}
-	resource.ParallelTest(t, resource.TestCase{
-		PreCheck:                 teste2e.PreCheck(t),
-		ProtoV6ProviderFactories: testmux.ProtoV6ProviderFactories(),
-		CheckDestroy:             testsupport.CheckResourcesDestroyed(floatingip.ResourceType, floatingip.ByID(t, nil)),
-		Steps: []resource.TestStep{
-			{
-				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_floating_ip", res,
-				),
-			},
-			{
-				Config: tmplMan.Render(t,
-					"testdata/r/hcloud_floating_ip", res,
-					"testdata/d/hcloud_floating_ips", byLabel,
-					"testdata/d/hcloud_floating_ips", all,
-				),
-				ConfigStateChecks: []statecheck.StateCheck{
-					statecheck.ExpectKnownValue(byLabel.TFID(), tfjsonpath.New("floating_ips").AtSliceIndex(0).AtMapKey("name"), knownvalue.StringExact(fmt.Sprintf("main--%d", tmplMan.RandInt))),
-					statecheck.ExpectKnownValue(byLabel.TFID(), tfjsonpath.New("floating_ips").AtSliceIndex(0).AtMapKey("type"), knownvalue.StringExact("ipv6")),
-					statecheck.ExpectKnownValue(byLabel.TFID(), tfjsonpath.New("floating_ips").AtSliceIndex(0).AtMapKey("home_location"), knownvalue.StringExact(teste2e.TestLocationName)),
-					statecheck.ExpectKnownValue(byLabel.TFID(), tfjsonpath.New("floating_ips").AtSliceIndex(0).AtMapKey("server_id"), knownvalue.Int64Exact(0)),
-					statecheck.ExpectKnownValue(byLabel.TFID(), tfjsonpath.New("floating_ips").AtSliceIndex(0).AtMapKey("ip_address"), knownvalue.StringRegexp(regexp.MustCompile(`::$`))),
-					statecheck.ExpectKnownValue(byLabel.TFID(), tfjsonpath.New("floating_ips").AtSliceIndex(0).AtMapKey("ip_network"), knownvalue.StringRegexp(regexp.MustCompile(`\/64$`))),
-
-					statecheck.ExpectKnownValue(all.TFID(), tfjsonpath.New("floating_ips"), knownvalue.NotNull()),
-				},
 			},
 		},
 	})

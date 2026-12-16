@@ -15,8 +15,6 @@ import (
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/certificate"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/firewall"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/firewallattachment"
-	"github.com/hetznercloud/terraform-provider-hcloud/internal/floatingip"
-	"github.com/hetznercloud/terraform-provider-hcloud/internal/floatingipassignment"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/loadbalancer"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/loadbalancerservice"
 	"github.com/hetznercloud/terraform-provider-hcloud/internal/loadbalancertarget"
@@ -82,32 +80,28 @@ func Provider() *schema.Provider {
 			},
 		},
 		ResourcesMap: map[string]*schema.Resource{
-			certificate.UploadedResourceType:  certificate.UploadedResource(),
-			certificate.ResourceType:          certificate.UploadedResource(), // Alias for backwards compatibility.
-			certificate.ManagedResourceType:   certificate.ManagedResource(),
-			firewall.ResourceType:             firewall.Resource(),
-			firewallattachment.ResourceType:   firewallattachment.Resource(),
-			floatingipassignment.ResourceType: floatingipassignment.Resource(),
-			floatingip.ResourceType:           floatingip.Resource(),
-			loadbalancer.ResourceType:         loadbalancer.Resource(),
-			loadbalancerservice.ResourceType:  loadbalancerservice.Resource(),
-			loadbalancertarget.ResourceType:   loadbalancertarget.Resource(),
-			network.ResourceType:              network.Resource(),
-			networkroute.ResourceType:         networkroute.Resource(),
-			networksubnet.ResourceType:        networksubnet.Resource(),
-			server.ResourceType:               server.Resource(),
-			snapshot.ResourceType:             snapshot.Resource(),
-			volume.ResourceType:               volume.Resource(),
-			volumeattachment.ResourceType:     volumeattachment.Resource(),
-			placementgroup.ResourceType:       placementgroup.Resource(),
+			certificate.UploadedResourceType: certificate.UploadedResource(),
+			certificate.ResourceType:         certificate.UploadedResource(), // Alias for backwards compatibility.
+			certificate.ManagedResourceType:  certificate.ManagedResource(),
+			firewall.ResourceType:            firewall.Resource(),
+			firewallattachment.ResourceType:  firewallattachment.Resource(),
+			loadbalancer.ResourceType:        loadbalancer.Resource(),
+			loadbalancerservice.ResourceType: loadbalancerservice.Resource(),
+			loadbalancertarget.ResourceType:  loadbalancertarget.Resource(),
+			network.ResourceType:             network.Resource(),
+			networkroute.ResourceType:        networkroute.Resource(),
+			networksubnet.ResourceType:       networksubnet.Resource(),
+			server.ResourceType:              server.Resource(),
+			snapshot.ResourceType:            snapshot.Resource(),
+			volume.ResourceType:              volume.Resource(),
+			volumeattachment.ResourceType:    volumeattachment.Resource(),
+			placementgroup.ResourceType:      placementgroup.Resource(),
 		},
 		DataSourcesMap: map[string]*schema.Resource{
 			certificate.DataSourceType:        certificate.DataSource(),
 			certificate.DataSourceListType:    certificate.DataSourceList(),
 			firewall.DataSourceType:           firewall.DataSource(),
 			firewall.DataSourceListType:       firewall.DataSourceList(),
-			floatingip.DataSourceType:         floatingip.DataSource(),
-			floatingip.DataSourceListType:     floatingip.DataSourceList(),
 			loadbalancer.DataSourceType:       loadbalancer.DataSource(),
 			loadbalancer.DataSourceListType:   loadbalancer.DataSourceList(),
 			network.DataSourceType:            network.DataSource(),
