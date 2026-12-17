@@ -112,6 +112,7 @@ jobs:
           TF_LOG: DEBUG
           TF_LOG_PATH_MASK: test-%s.log
 
+          TEST_ARGS: -p=8
           TEST_CERTIFICATE_DOMAIN: ${{ vars.TEST_CERTIFICATE_DOMAIN || 'hc-integrations-test.de' }}
           TEST_LOCATION: ${{ vars.TEST_LOCATION || 'hel1' }}
 

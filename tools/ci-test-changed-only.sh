@@ -26,5 +26,5 @@ changed_packages() {
 changed="$(changed_packages)"
 if [[ -n "$changed" ]]; then
   # Always test the hcloud package.
-  echo TEST_ARGS="./hcloud/... $changed"
+  echo TEST_PATHS="./hcloud/... $changed"
 fi
