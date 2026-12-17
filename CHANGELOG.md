@@ -1,5 +1,17 @@
 # Changelog
 
+## [v1.72.0](https://github.com/hetznercloud/terraform-provider-hcloud/releases/tag/v1.72.0)
+
+[Compare to previous version](https://github.com/hetznercloud/terraform-provider-hcloud/compare/v1.71.0...v1.72.0)
+
+### Features
+
+- drop support for terraform v1.15 (#1593) ([08f5fae](https://github.com/hetznercloud/terraform-provider-hcloud/commit/08f5fae78eb49b827bd339eb02a61f6aa8c64d31))
+- add support for terraform v1.17 (#1593) ([08f5fae](https://github.com/hetznercloud/terraform-provider-hcloud/commit/08f5fae78eb49b827bd339eb02a61f6aa8c64d31))
+- drop support for opentofu v1.10 (#1595) ([1c4ed66](https://github.com/hetznercloud/terraform-provider-hcloud/commit/1c4ed6649da80ce312f15aecf9fcd8a864dfc0d6))
+- drop support for opentofu v1.11 (#1595) ([1c4ed66](https://github.com/hetznercloud/terraform-provider-hcloud/commit/1c4ed6649da80ce312f15aecf9fcd8a864dfc0d6))
+- add support for opentofu v1.13 (#1595) ([1c4ed66](https://github.com/hetznercloud/terraform-provider-hcloud/commit/1c4ed6649da80ce312f15aecf9fcd8a864dfc0d6))
+
 ## [v1.71.0](https://github.com/hetznercloud/terraform-provider-hcloud/releases/tag/v1.71.0)
 
 [Compare to previous version](https://github.com/hetznercloud/terraform-provider-hcloud/compare/v1.70.2...v1.71.0)
