@@ -230,7 +230,7 @@ func (r *Resource) Create(ctx context.Context, req resource.CreateRequest, resp 
 
 	actions = append(actions, result.Action)
 
-	if !data.DeleteProtection.IsUnknown() && !data.DeleteProtection.IsNull() {
+	if !data.DeleteProtection.IsUnknown() && !data.DeleteProtection.IsNull() && data.DeleteProtection.ValueBool() {
 		action, _, err := r.client.Zone.ChangeProtection(ctx, result.Zone, hcloud.ZoneChangeProtectionOpts{
 			Delete: data.DeleteProtection.ValueBoolPointer(),
 		})

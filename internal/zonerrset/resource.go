@@ -211,7 +211,7 @@ func (r *Resource) Create(ctx context.Context, req resource.CreateRequest, resp 
 
 	actions = append(actions, result.Action)
 
-	if !data.ChangeProtection.IsUnknown() && !data.ChangeProtection.IsNull() {
+	if !data.ChangeProtection.IsUnknown() && !data.ChangeProtection.IsNull() && data.ChangeProtection.ValueBool() {
 		action, _, err := r.client.Zone.ChangeRRSetProtection(ctx, result.RRSet, hcloud.ZoneRRSetChangeProtectionOpts{
 			Change: data.ChangeProtection.ValueBoolPointer(),
 		})

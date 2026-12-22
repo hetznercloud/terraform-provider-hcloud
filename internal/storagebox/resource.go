@@ -296,7 +296,7 @@ func (r *Resource) Create(ctx context.Context, req resource.CreateRequest, resp 
 		return
 	}
 
-	if !data.DeleteProtection.IsUnknown() && !data.DeleteProtection.IsNull() {
+	if !data.DeleteProtection.IsUnknown() && !data.DeleteProtection.IsNull() && data.DeleteProtection.ValueBool() {
 		action, _, err := r.client.StorageBox.ChangeProtection(ctx, result.StorageBox, hcloud.StorageBoxChangeProtectionOpts{
 			Delete: data.DeleteProtection.ValueBoolPointer(),
 		})
