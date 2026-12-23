@@ -177,12 +177,6 @@ func resourceNetworkSubnetDelete(ctx context.Context, d *schema.ResourceData, m 
 		d.SetId("")
 		return nil
 	}
-	if hcloud.IsError(err, hcloud.ErrorCodeServiceError) &&
-		(strings.Contains(err.Error(), "servers are attached") || strings.Contains(err.Error(), "network has attached resources")) {
-		log.Printf("[WARN] Network Subnet (%s) has still resources attached. We assume that the network will be deleted fully, removing from state", d.Id())
-		d.SetId("")
-		return nil
-	}
 	if err != nil {
 		return hcloudutil.ErrorToDiag(err)
 	}
