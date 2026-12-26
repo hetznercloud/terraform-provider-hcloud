@@ -292,6 +292,14 @@ func Resource() *schema.Resource {
 	}
 }
 
+func getUserData(d *schema.ResourceData) string {
+	// Write-only arguments are available only in the raw configuration.
+	if value := d.GetRawConfig().GetAttr("user_data_wo"); !value.IsNull() {
+		return value.AsString()
+	}
+	return d.Get("user_data").(string)
+}
+
 func userDataHashSum(userData string) string {
 	sum := sha1.Sum([]byte(userData)) // nolint: gosec
 	return base64.StdEncoding.EncodeToString(sum[:])
@@ -360,16 +368,7 @@ func resourceServerCreate(ctx context.Context, d *schema.ResourceData, m any) (d
 			Name: d.Get("server_type").(string),
 		},
 		Image:    image,
-		UserData: d.Get("user_data").(string),
-	}
-
-	userData, userDataDiags := d.GetRawConfigAt(cty.GetAttrPath("user_data_wo"))
-	diags = append(diags, userDataDiags...)
-	if diags.HasError() {
-		return
-	}
-	if !userData.IsNull() {
-		opts.UserData = userData.AsString()
+		UserData: getUserData(d),
 	}
 
 	locationName := ""
