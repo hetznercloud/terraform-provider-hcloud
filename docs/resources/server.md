@@ -164,6 +164,10 @@ The following arguments are supported:
 - `location` - (Optional, string) The location name to create the server in. See the [Hetzner Docs](https://docs.hetzner.com/cloud/general/locations/#what-locations-are-there) for more details about locations.
 - `datacenter` - (Optional, string, deprecated) The datacenter name to create the server in. See the [Hetzner Docs](https://docs.hetzner.com/cloud/general/locations/#what-datacenters-are-there) for more details about datacenters.
 - `user_data` - (Optional, string) Cloud-Init user data to use during server creation. This field is limited to 32KiB.
+- `user_data_wo` - (Optional, write-only string) Cloud-Init user data to use during server creation, limited to 32KiB. Conflicts with `user_data`.
+  Terraform 1.11 and later accept ephemeral values for this argument and omit its value from plans and state.
+  Hetzner Cloud still stores the user data. Changing `user_data_wo` alone does not replace the server.
+  Use [lifecycle.replace_triggered_by](https://developer.hashicorp.com/terraform/language/meta-arguments/lifecycle#replace_triggered_by) to trigger replacement explicitly.
 - `ssh_keys` - (Optional, list) SSH key IDs or names which should be injected into the server at creation time. Once the server is created, you can not update the list of SSH Keys. If you do change this, you will be prompted to destroy and recreate the server. You can avoid this by setting [lifecycle.ignore_changes](https://developer.hashicorp.com/terraform/language/meta-arguments/lifecycle#ignore_changes) to `[ ssh_keys ]`.
 - `public_net` - (Optional, block) In this block you can either enable / disable ipv4 and ipv6 or link existing primary IPs (checkout the examples).
   If this block is not defined, two primary (ipv4 & ipv6) ips getting auto generated.

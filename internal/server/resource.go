@@ -88,6 +88,7 @@ func Resource() *schema.Resource {
 				Type:             schema.TypeString,
 				Optional:         true,
 				ForceNew:         true,
+				ConflictsWith:    []string{"user_data_wo"},
 				DiffSuppressFunc: userDataDiffSuppress,
 				StateFunc: func(v any) string {
 					switch x := v.(type) {
@@ -97,6 +98,13 @@ func Resource() *schema.Resource {
 						return ""
 					}
 				},
+			},
+			"user_data_wo": {
+				Type:          schema.TypeString,
+				Optional:      true,
+				Sensitive:     true,
+				WriteOnly:     true,
+				ConflictsWith: []string{"user_data"},
 			},
 			"ssh_keys": {
 				Type:     schema.TypeList,
@@ -284,6 +292,14 @@ func Resource() *schema.Resource {
 	}
 }
 
+func getUserData(d *schema.ResourceData) string {
+	// Write-only arguments are available only in the raw configuration.
+	if value := d.GetRawConfig().GetAttr("user_data_wo"); !value.IsNull() {
+		return value.AsString()
+	}
+	return d.Get("user_data").(string)
+}
+
 func userDataHashSum(userData string) string {
 	sum := sha1.Sum([]byte(userData)) // nolint: gosec
 	return base64.StdEncoding.EncodeToString(sum[:])
@@ -352,7 +368,7 @@ func resourceServerCreate(ctx context.Context, d *schema.ResourceData, m any) (d
 			Name: d.Get("server_type").(string),
 		},
 		Image:    image,
-		UserData: d.Get("user_data").(string),
+		UserData: getUserData(d),
 	}
 
 	locationName := ""

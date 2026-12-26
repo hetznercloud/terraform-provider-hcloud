@@ -9,6 +9,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
+	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -311,6 +312,59 @@ func TestAccServerResource_ChangeUserData(t *testing.T) {
 					resource.TestCheckResourceAttr(res2.TFID(), "image", res2.Image),
 					resource.TestCheckResourceAttr(res2.TFID(), "user_data", userDataHashSum(res2.UserData+"\n")),
 				),
+			},
+		},
+	})
+}
+
+func TestAccServerResource_WriteOnlyUserData(t *testing.T) {
+	tmplMan := testtemplate.Manager{}
+	sks := sshkey.NewBlueprint(t)
+	res := &server.RData{
+		Name:    "server-userdata-wo",
+		Type:    teste2e.TestServerType,
+		Image:   teste2e.TestImage,
+		SSHKeys: []string{sks.SSHKeyA.TFID() + ".id"},
+		Raw:     `user_data_wo = var.user_data`,
+	}
+	res.SetRName(res.Name)
+
+	config := func(server *server.RData, value string) string {
+		return tmplMan.Render(t,
+			"testdata/r/any", fmt.Sprintf(`variable "user_data" {
+				type      = string
+				ephemeral = true
+				default   = %q
+			}`, value),
+			"testdata/r/hcloud_ssh_key", sks.SSHKeyA,
+			"testdata/r/hcloud_server", server,
+		)
+	}
+	conflict := testtemplate.DeepCopy(t, res)
+	conflict.UserData = "regular"
+
+	resource.ParallelTest(t, resource.TestCase{
+		TerraformVersionChecks: []tfversion.TerraformVersionCheck{
+			tfversion.SkipBelow(tfversion.Version1_11_0),
+		},
+		PreCheck:                 teste2e.PreCheck(t),
+		ProtoV6ProviderFactories: testmux.ProtoV6ProviderFactories(),
+		CheckDestroy:             testsupport.CheckAPIResourceAllAbsent(server.ResourceType, server.GetAPIResource()),
+		Steps: []resource.TestStep{
+			{
+				Config:      config(conflict, "write-only"),
+				ExpectError: regexp.MustCompile(`"user_data_wo": conflicts with user_data`),
+			},
+			{
+				Config: config(res, "initial"),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckNoResourceAttr(res.TFID(), "user_data_wo"),
+					resource.TestCheckNoResourceAttr(res.TFID(), "user_data"),
+				),
+			},
+			{
+				Config:   config(res, "updated"),
+				PlanOnly: true,
 			},
 		},
 	})
